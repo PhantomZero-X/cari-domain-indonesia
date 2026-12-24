@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://cari-domain-indonesia.vercel.app/sitemap.xml

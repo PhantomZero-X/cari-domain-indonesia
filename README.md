@@ -1,5 +1,7 @@
 # CariDomain — Cek Domain Indonesia Otomatis
 
+**Live: https://cari-domain-indonesia.vercel.app**
+
 Website + script CLI untuk mencari dan mengecek ketersediaan domain Indonesia
 (`.id`, `.co.id`, `.my.id`, `.web.id`, `.biz.id`, `.ai.id`, `.or.id`, `.ac.id`,
 `.sch.id`, `.ponpes.id`, `.net.id`, `.desa.id`, `.go.id`, `.mil.id`) langsung
