@@ -1,0 +1,986 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CariDomain — Cek Domain Indonesia Otomatis (.id, .co.id, .my.id, .ai.id)</title>
+<meta name="description" content="Cek ketersediaan domain Indonesia otomatis langsung ke RDAP resmi PANDI. Bulk check, generator nama, watchlist, dan export CSV untuk .id, .co.id, .my.id, .web.id, .biz.id, .ai.id dan ekstensi .id lainnya.">
+<meta name="theme-color" content="#101828">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23101828'/%3E%3Ctext x='32' y='42' font-family='Arial' font-size='26' font-weight='bold' fill='%23fff' text-anchor='middle'%3E.id%3C/text%3E%3Ccircle cx='50' cy='16' r='7' fill='%23e11d2e'/%3E%3C/svg%3E">
+<style>
+:root{
+  --ink:#101828; --ink2:#344054; --muted:#667085; --line:#e4e7ec; --bg:#f7f5f0;
+  --card:#ffffff; --red:#e11d2e; --red-dark:#b4232f; --green:#067647; --green-bg:#ecfdf3;
+  --amber:#b54708; --amber-bg:#fffaeb; --grey-bg:#f2f4f7; --radius:16px;
+  --shadow:0 1px 2px rgba(16,24,40,.06),0 8px 24px -12px rgba(16,24,40,.18);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+a{color:var(--red-dark)}
+button,input,textarea,select{font:inherit}
+.wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+.topbar{background:var(--ink);color:#fff}
+.topbar .wrap{display:flex;align-items:center;gap:16px;padding-top:14px;padding-bottom:14px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.02em;color:#fff;text-decoration:none}
+.logo-mark{background:#fff;color:var(--ink);border-radius:9px;padding:2px 8px;font-size:15px;position:relative}
+.logo-mark::after{content:"";position:absolute;top:-4px;right:-4px;width:9px;height:9px;border-radius:50%;background:var(--red)}
+.logo small{font-weight:600;color:#d0d5dd;font-size:12px;display:block;letter-spacing:.04em;text-transform:uppercase}
+.topbar nav{margin-left:auto;display:flex;gap:18px;align-items:center;font-size:14px}
+.topbar nav a{color:#eaecf0;text-decoration:none}
+.topbar nav a:hover{color:#fff;text-decoration:underline}
+.lang-toggle{display:flex;border:1px solid #475467;border-radius:999px;overflow:hidden}
+.lang-toggle button{background:transparent;border:0;color:#d0d5dd;padding:5px 12px;cursor:pointer;font-size:13px;font-weight:700}
+.lang-toggle button.active{background:#fff;color:var(--ink)}
+.hero{background:var(--ink);color:#fff;padding:44px 0 54px}
+.hero h1{font-size:clamp(30px,5vw,52px);line-height:1.08;letter-spacing:-.03em;margin:0 0 14px;max-width:820px}
+.hero h1 .accent{color:#ff5a68}
+.hero p.lead{color:#d0d5dd;font-size:17px;max-width:720px;margin:0 0 8px}
+.hero .trust{color:#98a2b3;font-size:13.5px;margin:0}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);padding:22px;margin-top:-30px;position:relative}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.tab{border:1px solid var(--line);background:var(--grey-bg);border-radius:999px;padding:8px 16px;cursor:pointer;font-weight:700;font-size:14px;color:var(--ink2)}
+.tab.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.mode{display:none}
+.mode.active{display:block}
+.search-row{display:flex;gap:10px}
+.search-box{flex:1;display:flex;align-items:center;border:2px solid var(--ink);border-radius:14px;padding:0 16px;background:#fff;min-width:0}
+.search-box span.prefix{color:var(--muted);font-weight:700;margin-right:6px;white-space:nowrap}
+.search-box input{flex:1;border:0;outline:0;padding:16px 0;font-size:19px;font-weight:700;min-width:0;background:transparent;color:var(--ink)}
+.search-box input::placeholder{color:#98a2b3;font-weight:600}
+.btn{background:var(--red);color:#fff;border:0;border-radius:14px;padding:0 26px;font-weight:800;cursor:pointer;font-size:16px;white-space:nowrap}
+.btn:hover{background:var(--red-dark)}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn.secondary{background:var(--ink)}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line);padding:9px 16px;font-size:14px;border-radius:10px}
+.btn.ghost:hover{border-color:var(--ink)}
+textarea{width:100%;border:2px solid var(--ink);border-radius:14px;padding:14px 16px;font-size:15px;min-height:120px;resize:vertical;background:#fff;color:var(--ink)}
+textarea:focus,input:focus,select:focus{outline:3px solid rgba(225,29,46,.25)}
+.hint{color:var(--muted);font-size:13.5px;margin:10px 0 0}
+.gen-grid{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:10px}
+.gen-grid input,.gen-grid select{border:2px solid var(--ink);border-radius:14px;padding:14px 16px;font-size:16px;font-weight:600;background:#fff;color:var(--ink);width:100%}
+.ext-head{display:flex;align-items:center;gap:12px;margin:22px 0 10px;flex-wrap:wrap}
+.ext-head h2{font-size:15px;margin:0;letter-spacing:.02em}
+.ext-head .spacer{flex:1}
+.link-btn{background:none;border:0;color:var(--red-dark);font-weight:700;cursor:pointer;padding:4px 2px;font-size:13.5px}
+.ext-grid{display:flex;flex-wrap:wrap;gap:8px}
+.ext-chip{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:8px 12px;cursor:pointer;text-align:left;color:var(--ink)}
+.ext-chip b{display:block;font-size:15px}
+.ext-chip small{color:var(--muted);font-size:11.5px;display:block;max-width:170px}
+.ext-chip.on{border-color:var(--ink);background:var(--ink);color:#fff}
+.ext-chip.on small{color:#d0d5dd}
+.ext-chip .badge{font-size:10px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--amber)}
+.ext-chip.on .badge{color:#fecdc2}
+.progress-wrap{display:none;margin-top:18px}
+.progress-wrap.show{display:block}
+.progress-bar{height:10px;background:var(--grey-bg);border-radius:999px;overflow:hidden}
+.progress-fill{height:100%;width:0;background:var(--red);transition:width .25s}
+.progress-row{display:flex;gap:12px;align-items:center;margin-top:8px;font-size:13.5px;color:var(--muted)}
+.progress-row .spacer{flex:1}
+.error-box{display:none;background:#fef3f2;border:1px solid #fecdca;color:#7a271a;border-radius:12px;padding:12px 16px;margin-top:16px;font-size:14.5px}
+.error-box.show{display:block}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:26px 0 6px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px}
+.stat b{font-size:30px;letter-spacing:-.03em;display:block;line-height:1.1}
+.stat span{color:var(--muted);font-size:13px;font-weight:600}
+.stat.green b{color:var(--green)} .stat.red b{color:var(--red-dark)} .stat.amber b{color:var(--amber)}
+.results-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:26px 0 14px}
+.results-head h2{margin:0;font-size:22px;letter-spacing:-.02em}
+.results-head .spacer{flex:1}
+.filters{display:flex;gap:6px;flex-wrap:wrap}
+.filter-btn{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 14px;cursor:pointer;font-weight:700;font-size:13.5px;color:var(--ink2)}
+.filter-btn.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.sort-select{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;font-weight:600;font-size:13.5px;color:var(--ink)}
+.results{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:10px}
+.card.available{border-color:#a6f4c5}
+.card-head{display:flex;align-items:flex-start;gap:10px}
+.domain-name{font-size:19px;font-weight:800;letter-spacing:-.02em;word-break:break-all;line-height:1.25}
+.domain-name .ext{color:var(--muted)}
+.status{margin-left:auto;flex:none;font-size:11.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;border-radius:999px;padding:5px 11px}
+.status.available{background:var(--green-bg);color:var(--green)}
+.status.taken{background:#fef3f2;color:var(--red-dark)}
+.status.unknown{background:var(--amber-bg);color:var(--amber)}
+.status.checking{background:var(--grey-bg);color:var(--muted)}
+.meta{font-size:13.5px;color:var(--ink2);display:grid;gap:3px}
+.meta b{color:var(--ink)}
+.meta .warn{color:var(--amber);font-weight:700}
+.card-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:4px}
+.card-actions a,.card-actions button{font-size:13px;font-weight:700;border-radius:9px;padding:8px 12px;text-decoration:none;cursor:pointer}
+.act-register{background:var(--green);color:#fff;border:1px solid var(--green)}
+.act-plain{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.act-plain:hover{border-color:var(--ink)}
+.act-plain.saved{background:var(--ink);color:#fff;border-color:var(--ink)}
+.empty{background:var(--card);border:1.5px dashed var(--line);border-radius:var(--radius);padding:38px 24px;text-align:center;color:var(--muted)}
+.empty b{color:var(--ink);display:block;font-size:17px;margin-bottom:6px}
+section.block{margin:44px 0}
+section.block h2{font-size:26px;letter-spacing:-.02em;margin:0 0 8px}
+section.block p.sub{color:var(--muted);margin:0 0 18px;max-width:760px}
+.table-wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:var(--radius)}
+table{border-collapse:collapse;width:100%;min-width:680px;font-size:14.5px}
+th,td{text-align:left;padding:13px 16px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--grey-bg);font-size:12.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--ink2)}
+tr:last-child td{border-bottom:0}
+td.ext-cell{font-weight:800;white-space:nowrap}
+.pill{font-size:11px;font-weight:800;border-radius:999px;padding:3px 9px;white-space:nowrap}
+.pill.open{background:var(--green-bg);color:var(--green)}
+.pill.restricted{background:var(--amber-bg);color:var(--amber)}
+.watch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.watch-item{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;display:flex;align-items:center;gap:10px}
+.watch-item b{word-break:break-all}
+.watch-item small{display:block;color:var(--muted)}
+.watch-item .spacer{flex:1}
+.recent{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.recent button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 13px;cursor:pointer;font-size:13px;font-weight:600;color:var(--ink2)}
+.recent button:hover{border-color:var(--ink);color:var(--ink)}
+.faq details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin-bottom:10px}
+.faq summary{font-weight:800;cursor:pointer}
+.faq p{color:var(--ink2);margin:10px 0 2px}
+footer{background:var(--ink);color:#d0d5dd;padding:34px 0;margin-top:56px;font-size:14px}
+footer a{color:#fff}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,80px);background:var(--ink);color:#fff;padding:12px 20px;border-radius:12px;font-weight:700;font-size:14px;transition:transform .25s;z-index:50;max-width:90vw;text-align:center}
+.toast.show{transform:translate(-50%,0)}
+@media(max-width:760px){
+  .topbar nav a{display:none}
+  .search-row{flex-direction:column}
+  .btn{padding:15px}
+  .gen-grid{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .panel{padding:16px}
+  .hero{padding:32px 0 46px}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap">
+    <a class="logo" href="#"><span class="logo-mark">.id</span><span>CariDomain<small data-i18n="tagline">Domain Indonesia Automation</small></span></a>
+    <nav>
+      <a href="#cek" data-i18n="navCheck">Cek Domain</a>
+      <a href="#panduan" data-i18n="navGuide">Panduan Ekstensi</a>
+      <a href="#watchlist">Watchlist</a>
+      <div class="lang-toggle" role="group" aria-label="Language">
+        <button id="langId" class="active" type="button">ID</button>
+        <button id="langEn" type="button">EN</button>
+      </div>
+    </nav>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <h1 data-i18n-html="heroTitle">Cari domain Indonesia, <span class="accent">dicek otomatis</span> ke registry resmi.</h1>
+    <p class="lead" data-i18n="heroLead">Satu nama dicek ke semua ekstensi .id sekaligus. Bulk ratusan nama, generator ide nama, watchlist, dan export CSV — tanpa daftar, tanpa API key.</p>
+    <p class="trust" data-i18n="heroTrust">Sumber data: RDAP resmi PANDI (rdap.pandi.id). Hasil "tersedia" berarti tidak ada record di registry — konfirmasi akhir tetap di registrar, karena nama premium, reserved, atau merek bisa tetap ditolak.</p>
+  </div>
+</div>
+
+<main class="wrap" id="cek">
+  <div class="panel">
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-mode="single" type="button" data-i18n="tabSingle">Satu Nama</button>
+      <button class="tab" data-mode="bulk" type="button" data-i18n="tabBulk">Bulk / Massal</button>
+      <button class="tab" data-mode="generator" type="button" data-i18n="tabGen">Generator Nama</button>
+    </div>
+
+    <div class="mode active" id="mode-single">
+      <form class="search-row" id="singleForm">
+        <label class="search-box"><span class="prefix">www.</span>
+          <input id="singleInput" type="text" autocomplete="off" spellcheck="false" placeholder="tokonusantara" aria-label="Nama domain">
+        </label>
+        <button class="btn" type="submit" data-i18n="btnCheck">Cek Sekarang</button>
+      </form>
+      <p class="hint" data-i18n="hintSingle">Ketik nama saja (tokonusantara), domain lengkap (tokonusantara.co.id), atau URL — ekstensinya dibersihkan otomatis. Tekan Ctrl+K untuk fokus ke sini.</p>
+      <div class="recent" id="recentRow"></div>
+    </div>
+
+    <div class="mode" id="mode-bulk">
+      <textarea id="bulkInput" spellcheck="false" placeholder="tokonusantara&#10;warungkopi.id&#10;studiojakarta, nusantaralab, jasadigital"></textarea>
+      <p class="hint" data-i18n="hintBulk">Satu nama per baris, atau pisahkan dengan koma. Nama tanpa ekstensi dicek ke semua ekstensi terpilih; domain lengkap dicek persis seperti tertulis. Maksimal 200 pengecekan per jalan supaya registry tidak dibombardir.</p>
+      <p style="margin:14px 0 0"><button class="btn" id="bulkBtn" type="button" data-i18n="btnBulk">Jalankan Bulk Check</button></p>
+    </div>
+
+    <div class="mode" id="mode-generator">
+      <div class="gen-grid">
+        <input id="genKeyword" type="text" autocomplete="off" spellcheck="false" placeholder="kopi" aria-label="Kata kunci">
+        <select id="genCategory" aria-label="Kategori">
+          <option value="general" data-i18n="catGeneral">Umum / Brand</option>
+          <option value="shop" data-i18n="catShop">Toko / UMKM</option>
+          <option value="tech" data-i18n="catTech">Teknologi / Startup</option>
+          <option value="food" data-i18n="catFood">Kuliner</option>
+          <option value="service" data-i18n="catService">Jasa / Layanan</option>
+          <option value="personal" data-i18n="catPersonal">Personal / Portofolio</option>
+        </select>
+        <select id="genCount" aria-label="Jumlah variasi">
+          <option value="12">12 variasi</option>
+          <option value="24" selected>24 variasi</option>
+          <option value="40">40 variasi</option>
+        </select>
+        <button class="btn" id="genBtn" type="button" data-i18n="btnGen">Generate + Cek</button>
+      </div>
+      <p class="hint" data-i18n="hintGen">Kata kunci digabung otomatis dengan awalan/akhiran khas Indonesia (toko, usaha, nusantara, kita, ku, hub, lab, dan lainnya), lalu semua variasi langsung dicek ketersediaannya.</p>
+    </div>
+
+    <div class="ext-head">
+      <h2 data-i18n="extTitle">Ekstensi yang dicek</h2>
+      <span class="spacer"></span>
+      <button class="link-btn" id="extPopular" type="button" data-i18n="extPopular">Populer saja</button>
+      <button class="link-btn" id="extAll" type="button" data-i18n="extAll">Semua ekstensi</button>
+      <button class="link-btn" id="extNone" type="button" data-i18n="extNone">Kosongkan</button>
+    </div>
+    <div class="ext-grid" id="extGrid"></div>
+
+    <div class="error-box" id="errorBox" role="alert"></div>
+
+    <div class="progress-wrap" id="progressWrap">
+      <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      <div class="progress-row">
+        <span id="progressText"></span><span class="spacer"></span>
+        <button class="btn ghost" id="stopBtn" type="button" data-i18n="btnStop">Berhenti</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="stats" id="statsRow">
+    <div class="stat"><b id="statChecked">0</b><span data-i18n="statChecked">Domain dicek</span></div>
+    <div class="stat green"><b id="statAvailable">0</b><span data-i18n="statAvailable">Tersedia</span></div>
+    <div class="stat red"><b id="statTaken">0</b><span data-i18n="statTaken">Sudah terdaftar</span></div>
+    <div class="stat amber"><b id="statUnknown">0</b><span data-i18n="statUnknown">Belum pasti</span></div>
+  </div>
+
+  <div class="results-head">
+    <h2 data-i18n="resultsTitle">Hasil</h2>
+    <div class="filters" id="filters">
+      <button class="filter-btn active" data-filter="all" type="button" data-i18n="filterAll">Semua</button>
+      <button class="filter-btn" data-filter="available" type="button" data-i18n="filterAvailable">Tersedia</button>
+      <button class="filter-btn" data-filter="taken" type="button" data-i18n="filterTaken">Terdaftar</button>
+      <button class="filter-btn" data-filter="unknown" type="button" data-i18n="filterUnknown">Belum pasti</button>
+      <button class="filter-btn" data-filter="saved" type="button">Watchlist</button>
+    </div>
+    <span class="spacer"></span>
+    <select class="sort-select" id="sortSelect" aria-label="Urutkan">
+      <option value="available" data-i18n="sortAvailable">Tersedia dulu</option>
+      <option value="name" data-i18n="sortName">Nama A–Z</option>
+      <option value="expiry" data-i18n="sortExpiry">Kedaluwarsa terdekat</option>
+    </select>
+    <button class="btn ghost" id="copyAvailableBtn" type="button" data-i18n="btnCopyAvailable">Salin yang tersedia</button>
+    <button class="btn ghost" id="exportCsvBtn" type="button">Export CSV</button>
+    <button class="btn ghost" id="exportJsonBtn" type="button">Export JSON</button>
+  </div>
+  <div class="results" id="resultsGrid"></div>
+  <div class="empty" id="emptyState">
+    <b data-i18n="emptyTitle">Belum ada hasil</b>
+    <span data-i18n="emptyBody">Ketik nama brand atau usaha kamu di atas, lalu klik Cek Sekarang. Semua ekstensi terpilih dicek otomatis dalam sekali jalan.</span>
+  </div>
+
+  <section class="block" id="watchlist">
+    <h2>Watchlist</h2>
+    <p class="sub" data-i18n="watchSub">Domain yang kamu simpan dari hasil pencarian. Tersimpan di browser ini saja (localStorage), tidak dikirim ke mana pun. Cek ulang kapan saja untuk melihat apakah statusnya berubah.</p>
+    <p><button class="btn ghost" id="recheckWatchBtn" type="button" data-i18n="btnRecheckWatch">Cek ulang semua watchlist</button></p>
+    <div class="watch-grid" id="watchGrid"></div>
+    <div class="empty" id="watchEmpty">
+      <b data-i18n="watchEmptyTitle">Watchlist kosong</b>
+      <span data-i18n="watchEmptyBody">Klik tombol Simpan pada kartu hasil untuk memantau domain di sini.</span>
+    </div>
+  </section>
+
+  <section class="block" id="panduan">
+    <h2 data-i18n="guideTitle">Panduan ekstensi domain Indonesia</h2>
+    <p class="sub" data-i18n="guideSub">Ringkasan peruntukan dan dokumen menurut kebijakan pendaftaran PANDI. Ekstensi terbuka bisa didaftarkan siapa saja tanpa dokumen khusus; ekstensi terbatas butuh dokumen legalitas. Selalu verifikasi syarat terbaru di PANDI atau registrar sebelum membayar.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th data-i18n="thExt">Ekstensi</th><th data-i18n="thFor">Untuk siapa</th><th data-i18n="thDocs">Dokumen</th><th data-i18n="thType">Jenis</th>
+        </tr></thead>
+        <tbody id="guideBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="block faq">
+    <h2 data-i18n="faqTitle">Pertanyaan yang sering muncul</h2>
+    <p class="sub"></p>
+    <details>
+      <summary data-i18n="faq1Q">Hasilnya "tersedia" — apakah pasti bisa didaftarkan?</summary>
+      <p data-i18n="faq1A">Belum tentu 100%. "Tersedia" di sini berarti RDAP resmi PANDI tidak punya record untuk nama itu. Nama premium (biasanya sangat pendek), nama reserved, nama yang melanggar merek, atau ekstensi terbatas tanpa dokumen tetap bisa ditolak registrar. Anggap hasil ini sebagai saringan pertama yang akurat, lalu konfirmasi dan bayar di registrar resmi PANDI.</p>
+    </details>
+    <details>
+      <summary data-i18n="faq2Q">Kenapa harga domain tidak ditampilkan?</summary>
+      <p data-i18n="faq2A">Karena harga ditentukan masing-masing registrar dan berubah karena promo. Menampilkan harga karangan atau harga basi cuma menyesatkan. Tombol Daftar membuka halaman domain registrar resmi; harga final yang kamu bayar adalah yang tampil di sana saat checkout.</p>
+    </details>
+    <details>
+      <summary data-i18n="faq3Q">Apa bedanya RDAP dengan WHOIS dan cek DNS biasa?</summary>
+      <p data-i18n="faq3A">RDAP adalah pengganti modern WHOIS: data terstruktur langsung dari registry PANDI, termasuk registrar, tanggal daftar, tanggal kedaluwarsa, status, dan nameserver. Cek DNS biasa hanya melihat apakah nama ter-resolve — domain terdaftar tanpa nameserver aktif bisa terlihat "kosong" padahal sudah milik orang. Karena itu alat ini memakai RDAP sebagai sumber utama, dan DNS hanya sebagai cadangan berlabel jelas kalau RDAP tidak terjangkau.</p>
+    </details>
+    <details>
+      <summary data-i18n="faq4Q">Bisakah cek ratusan nama sekaligus?</summary>
+      <p data-i18n="faq4A">Bisa, lewat tab Bulk atau Generator, maksimal 200 pengecekan per jalan dengan antrean terbatas (4 paralel) supaya tidak membebani registry. Untuk otomasi terjadwal atau ribuan nama, pakai script CLI check_domain.py yang disertakan dalam paket ini — hasilnya bisa langsung jadi CSV/JSON.</p>
+    </details>
+    <details>
+      <summary data-i18n="faq5Q">Apakah nama yang saya cek disimpan server?</summary>
+      <p data-i18n="faq5A">Tidak ada server perantara. Browser kamu langsung bertanya ke RDAP PANDI. Watchlist, riwayat, dan cache hasil hanya tersimpan di localStorage browser kamu sendiri.</p>
+    </details>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p style="margin:0 0 8px"><b style="color:#fff">CariDomain</b> — <span data-i18n="footerLine">alat cek domain Indonesia otomatis. Data registry: PANDI via RDAP.</span></p>
+    <p style="margin:0">
+      <a href="https://pandi.id/whois" target="_blank" rel="noopener">PANDI WHOIS</a> ·
+      <a href="https://rdap.pandi.id/rdap/domain/example.id" target="_blank" rel="noopener">Contoh RDAP</a> ·
+      <a href="https://www.qwords.com/domain-id" target="_blank" rel="noopener">Qwords (.id)</a> ·
+      <a href="https://niagahoster.co.id/domain-murah" target="_blank" rel="noopener">Niagahoster Domain</a>
+    </p>
+    <p style="margin:10px 0 0;color:#98a2b3" data-i18n="footerNote">Bukan situs resmi PANDI dan tidak berafiliasi dengan registrar mana pun. Ketersediaan berubah setiap detik — siapa cepat, dia dapat.</p>
+  </div>
+</footer>
+<div class="toast" id="toast" role="status"></div>
+<script>
+"use strict";
+const RDAP_BASE = "https://rdap.pandi.id/rdap/domain/";
+const MAX_CHECKS = 200;
+const CONCURRENCY = 4;
+const CACHE_TTL_MS = 10 * 60 * 1000;
+
+const EXTENSIONS = [
+  {ext:"id",     group:"open",       popular:true,  idFor:"Perorangan & badan hukum", enFor:"Individuals & legal entities", idDocs:"Tanpa dokumen khusus", enDocs:"No special documents", idNote:"Brand Indonesia", enNote:"Indonesian brand"},
+  {ext:"co.id",  group:"restricted", popular:true,  idFor:"Badan usaha beroperasi di Indonesia", enFor:"Businesses operating in Indonesia", idDocs:"NIB + identitas penanggung jawab", enDocs:"NIB business number + ID", idNote:"Perusahaan resmi", enNote:"Registered company"},
+  {ext:"my.id",  group:"open",       popular:true,  idFor:"Perorangan & organisasi", enFor:"Individuals & organizations", idDocs:"Tanpa dokumen khusus", enDocs:"No special documents", idNote:"Personal, hemat", enNote:"Personal, budget"},
+  {ext:"web.id", group:"open",       popular:true,  idFor:"Masyarakat umum", enFor:"General public", idDocs:"Tanpa dokumen khusus", enDocs:"No special documents", idNote:"Website umum", enNote:"General website"},
+  {ext:"biz.id", group:"open",       popular:true,  idFor:"UMKM & entitas bisnis", enFor:"SMEs & business entities", idDocs:"Tanpa dokumen khusus", enDocs:"No special documents", idNote:"UMKM", enNote:"Small business"},
+  {ext:"ai.id",  group:"open",       popular:true,  idFor:"Ekosistem AI Indonesia", enFor:"Indonesian AI ecosystem", idDocs:"Tanpa dokumen khusus", enDocs:"No special documents", idNote:"Baru, produk AI", enNote:"New, AI products"},
+  {ext:"or.id",  group:"restricted", popular:false, idFor:"Organisasi & komunitas", enFor:"Organizations & communities", idDocs:"Akta notaris / surat keterangan + KTP", enDocs:"Notarial deed / org letter + ID", idNote:"Organisasi", enNote:"Organization"},
+  {ext:"ac.id",  group:"restricted", popular:false, idFor:"Perguruan tinggi", enFor:"Higher education institutions", idDocs:"SK pendirian + surat pimpinan lembaga", enDocs:"Establishment decree + institution letter", idNote:"Kampus", enNote:"University"},
+  {ext:"sch.id", group:"restricted", popular:false, idFor:"Sekolah dasar & menengah", enFor:"Primary & secondary schools", idDocs:"Surat keterangan kepala sekolah + KTP", enDocs:"Principal letter + ID", idNote:"Sekolah", enNote:"School"},
+  {ext:"ponpes.id",group:"restricted",popular:false,idFor:"Pondok pesantren & lembaga agama", enFor:"Islamic boarding schools", idDocs:"Surat keterangan pimpinan ponpes + KTP", enDocs:"Ponpes leader letter + ID", idNote:"Pesantren", enNote:"Boarding school"},
+  {ext:"net.id", group:"restricted", popular:false, idFor:"Penyelenggara telekomunikasi / ISP", enFor:"Telecom providers / ISPs", idDocs:"Izin penyelenggaraan telekomunikasi", enDocs:"Telecom operating license", idNote:"ISP / telco", enNote:"ISP / telco"},
+  {ext:"desa.id",group:"restricted", popular:false, idFor:"Pemerintah desa", enFor:"Village governments", idDocs:"Jalur registrar khusus (Komdigi)", enDocs:"Special registrar channel", idNote:"Desa resmi", enNote:"Official village"},
+  {ext:"go.id",  group:"restricted", popular:false, idFor:"Instansi pemerintah", enFor:"Government agencies", idDocs:"Jalur registrar khusus (Komdigi)", enDocs:"Special registrar channel", idNote:"Pemerintah", enNote:"Government"},
+  {ext:"mil.id", group:"restricted", popular:false, idFor:"TNI / militer", enFor:"Indonesian military", idDocs:"Jalur registrar khusus (TNI)", enDocs:"Special registrar channel", idNote:"Militer", enNote:"Military"}
+];
+const KNOWN_EXTS = EXTENSIONS.map(e => e.ext).sort((a,b) => b.length - a.length);
+
+const I18N = {
+  id:{
+    tagline:"Domain Indonesia Automation", navCheck:"Cek Domain", navGuide:"Panduan Ekstensi",
+    heroTitle:'Cari domain Indonesia, <span class="accent">dicek otomatis</span> ke registry resmi.',
+    heroLead:"Satu nama dicek ke semua ekstensi .id sekaligus. Bulk ratusan nama, generator ide nama, watchlist, dan export CSV — tanpa daftar, tanpa API key.",
+    heroTrust:'Sumber data: RDAP resmi PANDI (rdap.pandi.id). Hasil "tersedia" berarti tidak ada record di registry — konfirmasi akhir tetap di registrar, karena nama premium, reserved, atau merek bisa tetap ditolak.',
+    tabSingle:"Satu Nama", tabBulk:"Bulk / Massal", tabGen:"Generator Nama",
+    btnCheck:"Cek Sekarang", hintSingle:"Ketik nama saja (tokonusantara), domain lengkap (tokonusantara.co.id), atau URL — ekstensinya dibersihkan otomatis. Tekan Ctrl+K untuk fokus ke sini.",
+    hintBulk:"Satu nama per baris, atau pisahkan dengan koma. Nama tanpa ekstensi dicek ke semua ekstensi terpilih; domain lengkap dicek persis seperti tertulis. Maksimal 200 pengecekan per jalan supaya registry tidak dibombardir.",
+    btnBulk:"Jalankan Bulk Check",
+    catGeneral:"Umum / Brand", catShop:"Toko / UMKM", catTech:"Teknologi / Startup", catFood:"Kuliner", catService:"Jasa / Layanan", catPersonal:"Personal / Portofolio",
+    btnGen:"Generate + Cek", hintGen:"Kata kunci digabung otomatis dengan awalan/akhiran khas Indonesia (toko, usaha, nusantara, kita, ku, hub, lab, dan lainnya), lalu semua variasi langsung dicek ketersediaannya.",
+    extTitle:"Ekstensi yang dicek", extPopular:"Populer saja", extAll:"Semua ekstensi", extNone:"Kosongkan",
+    btnStop:"Berhenti", statChecked:"Domain dicek", statAvailable:"Tersedia", statTaken:"Sudah terdaftar", statUnknown:"Belum pasti",
+    resultsTitle:"Hasil", filterAll:"Semua", filterAvailable:"Tersedia", filterTaken:"Terdaftar", filterUnknown:"Belum pasti",
+    sortAvailable:"Tersedia dulu", sortName:"Nama A–Z", sortExpiry:"Kedaluwarsa terdekat",
+    btnCopyAvailable:"Salin yang tersedia",
+    emptyTitle:"Belum ada hasil", emptyBody:"Ketik nama brand atau usaha kamu di atas, lalu klik Cek Sekarang. Semua ekstensi terpilih dicek otomatis dalam sekali jalan.",
+    watchSub:"Domain yang kamu simpan dari hasil pencarian. Tersimpan di browser ini saja (localStorage), tidak dikirim ke mana pun. Cek ulang kapan saja untuk melihat apakah statusnya berubah.",
+    btnRecheckWatch:"Cek ulang semua watchlist", watchEmptyTitle:"Watchlist kosong", watchEmptyBody:"Klik tombol Simpan pada kartu hasil untuk memantau domain di sini.",
+    guideTitle:"Panduan ekstensi domain Indonesia",
+    guideSub:"Ringkasan peruntukan dan dokumen menurut kebijakan pendaftaran PANDI. Ekstensi terbuka bisa didaftarkan siapa saja tanpa dokumen khusus; ekstensi terbatas butuh dokumen legalitas. Selalu verifikasi syarat terbaru di PANDI atau registrar sebelum membayar.",
+    thExt:"Ekstensi", thFor:"Untuk siapa", thDocs:"Dokumen", thType:"Jenis",
+    faqTitle:"Pertanyaan yang sering muncul",
+    faq1Q:'Hasilnya "tersedia" — apakah pasti bisa didaftarkan?',
+    faq1A:'Belum tentu 100%. "Tersedia" di sini berarti RDAP resmi PANDI tidak punya record untuk nama itu. Nama premium (biasanya sangat pendek), nama reserved, nama yang melanggar merek, atau ekstensi terbatas tanpa dokumen tetap bisa ditolak registrar. Anggap hasil ini sebagai saringan pertama yang akurat, lalu konfirmasi dan bayar di registrar resmi PANDI.',
+    faq2Q:"Kenapa harga domain tidak ditampilkan?",
+    faq2A:"Karena harga ditentukan masing-masing registrar dan berubah karena promo. Menampilkan harga karangan atau harga basi cuma menyesatkan. Tombol Daftar membuka halaman domain registrar resmi; harga final yang kamu bayar adalah yang tampil di sana saat checkout.",
+    faq3Q:"Apa bedanya RDAP dengan WHOIS dan cek DNS biasa?",
+    faq3A:"RDAP adalah pengganti modern WHOIS: data terstruktur langsung dari registry PANDI, termasuk registrar, tanggal daftar, tanggal kedaluwarsa, status, dan nameserver. Cek DNS biasa hanya melihat apakah nama ter-resolve — domain terdaftar tanpa nameserver aktif bisa terlihat kosong padahal sudah milik orang. Karena itu alat ini memakai RDAP sebagai sumber utama, dan DNS hanya sebagai cadangan berlabel jelas kalau RDAP tidak terjangkau.",
+    faq4Q:"Bisakah cek ratusan nama sekaligus?",
+    faq4A:"Bisa, lewat tab Bulk atau Generator, maksimal 200 pengecekan per jalan dengan antrean terbatas (4 paralel) supaya tidak membebani registry. Untuk otomasi terjadwal atau ribuan nama, pakai script CLI check_domain.py yang disertakan dalam paket ini — hasilnya bisa langsung jadi CSV/JSON.",
+    faq5Q:"Apakah nama yang saya cek disimpan server?",
+    faq5A:"Tidak ada server perantara. Browser kamu langsung bertanya ke RDAP PANDI. Watchlist, riwayat, dan cache hasil hanya tersimpan di localStorage browser kamu sendiri.",
+    footerLine:"alat cek domain Indonesia otomatis. Data registry: PANDI via RDAP.",
+    footerNote:"Bukan situs resmi PANDI dan tidak berafiliasi dengan registrar mana pun. Ketersediaan berubah setiap detik — siapa cepat, dia dapat.",
+    stAvailable:"Tersedia", stTaken:"Terdaftar", stUnknown:"Belum pasti", stChecking:"Mengecek…",
+    open:"Terbuka", restricted:"Terbatas", needsDocs:"perlu dokumen",
+    registrar:"Registrar", registered:"Terdaftar", expires:"Kedaluwarsa", daysLeft:"hari lagi", expiredAgo:"hari lalu (lewat)",
+    nameservers:"Nameserver", statusCodes:"Status", premium:"Domain premium menurut registry — harga khusus.",
+    shortName:"Nama sangat pendek — kemungkinan premium/reserved.",
+    availNote:"Tidak ada record di RDAP PANDI. Konfirmasi akhir di registrar.",
+    dnsAvailNote:"RDAP tidak terjangkau; DNS menunjukkan NXDOMAIN. Kemungkinan tersedia, belum terkonfirmasi registry.",
+    dnsTakenNote:"RDAP tidak terjangkau; DNS menunjukkan domain aktif terdaftar.",
+    unknownNote:"Tidak bisa dipastikan saat ini. Coba lagi, atau cek manual di PANDI WHOIS.",
+    rateNote:"Registry membatasi permintaan (429). Tunggu sebentar lalu cek ulang.",
+    btnRegister:"Daftar di Qwords", btnRegister2:"Niagahoster", btnCopy:"Salin", btnSave:"Simpan", btnSaved:"Tersimpan", btnRemove:"Hapus", btnRecheck:"Cek ulang",
+    copied:"Disalin: ", copiedAvail:"daftar domain tersedia disalin.", noAvail:"Belum ada domain tersedia untuk disalin.",
+    progress:"Mengecek {done} dari {total} domain…", progressDone:"Selesai: {total} domain dicek.",
+    errEmpty:"Isi dulu namanya, jangan kosong.", errInvalid:"Nama tidak valid. Pakai huruf, angka, dan tanda hubung saja (maks 63 karakter, tidak diawali/diakhiri hubung).",
+    errNoExt:"Pilih minimal satu ekstensi dulu.", errBulkEmpty:"Tempel minimal satu nama untuk bulk check.",
+    errTooMany:"Terlalu banyak: {n} pengecekan, batasnya {max} per jalan. Kurangi nama atau ekstensi.",
+    errGenEmpty:"Isi kata kunci dulu, misalnya: kopi, studio, jasa laundry.",
+    recentLabel:"Terakhir dicek:", watchLast:"Status terakhir", neverChecked:"belum pernah dicek",
+    exportEmpty:"Belum ada hasil untuk di-export.", stopped:"Pengecekan dihentikan."
+  },
+  en:{
+    tagline:"Indonesian Domain Automation", navCheck:"Check Domain", navGuide:"Extension Guide",
+    heroTitle:'Search Indonesian domains, <span class="accent">auto-checked</span> against the official registry.',
+    heroLead:"One name checked across every .id extension at once. Bulk-check hundreds of names, generate name ideas, keep a watchlist, export CSV — no signup, no API key.",
+    heroTrust:'Data source: official PANDI RDAP (rdap.pandi.id). "Available" means no registry record exists — final confirmation is still at the registrar, since premium, reserved, or trademarked names can still be rejected.',
+    tabSingle:"Single Name", tabBulk:"Bulk", tabGen:"Name Generator",
+    btnCheck:"Check Now", hintSingle:"Type a bare name (tokonusantara), a full domain (tokonusantara.co.id), or a URL — the extension is stripped automatically. Press Ctrl+K to focus here.",
+    hintBulk:"One name per line, or comma-separated. Bare names are checked across all selected extensions; full domains are checked exactly as written. Max 200 checks per run so the registry is not hammered.",
+    btnBulk:"Run Bulk Check",
+    catGeneral:"General / Brand", catShop:"Shop / SME", catTech:"Tech / Startup", catFood:"Food & Beverage", catService:"Services", catPersonal:"Personal / Portfolio",
+    btnGen:"Generate + Check", hintGen:"Your keyword is combined automatically with Indonesian-style prefixes/suffixes (toko, usaha, nusantara, kita, ku, hub, lab, and more), then every variation is checked immediately.",
+    extTitle:"Extensions to check", extPopular:"Popular only", extAll:"All extensions", extNone:"Clear",
+    btnStop:"Stop", statChecked:"Domains checked", statAvailable:"Available", statTaken:"Registered", statUnknown:"Uncertain",
+    resultsTitle:"Results", filterAll:"All", filterAvailable:"Available", filterTaken:"Registered", filterUnknown:"Uncertain",
+    sortAvailable:"Available first", sortName:"Name A–Z", sortExpiry:"Expiring soonest",
+    btnCopyAvailable:"Copy available",
+    emptyTitle:"No results yet", emptyBody:"Type your brand or business name above and hit Check Now. Every selected extension is checked automatically in one run.",
+    watchSub:"Domains you saved from results. Stored only in this browser (localStorage), sent nowhere. Re-check anytime to see if their status changed.",
+    btnRecheckWatch:"Re-check whole watchlist", watchEmptyTitle:"Watchlist is empty", watchEmptyBody:"Click Save on a result card to track a domain here.",
+    guideTitle:"Indonesian domain extension guide",
+    guideSub:"Summary of purpose and documents under PANDI registration policy. Open extensions can be registered by anyone with no special documents; restricted ones need legal documents. Always verify the latest requirements with PANDI or a registrar before paying.",
+    thExt:"Extension", thFor:"Who it is for", thDocs:"Documents", thType:"Type",
+    faqTitle:"Frequently asked questions",
+    faq1Q:'It says "available" — can I definitely register it?',
+    faq1A:'Not 100%. "Available" here means official PANDI RDAP has no record for that name. Premium names (usually very short), reserved names, trademark conflicts, or restricted extensions without documents can still be rejected by the registrar. Treat this as an accurate first filter, then confirm and pay at an official PANDI registrar.',
+    faq2Q:"Why are domain prices not shown?",
+    faq2A:"Because each registrar sets its own price and promos change constantly. Showing invented or stale prices would only mislead you. The Register button opens an official registrar domain page; the final price is whatever shows there at checkout.",
+    faq3Q:"How is RDAP different from WHOIS and plain DNS checks?",
+    faq3A:"RDAP is the modern WHOIS replacement: structured data straight from the PANDI registry, including registrar, registration date, expiry, status, and nameservers. A plain DNS check only sees whether a name resolves — a registered domain with no active nameservers can look empty while already belonging to someone. That is why this tool uses RDAP first, with DNS only as a clearly labeled fallback when RDAP is unreachable.",
+    faq4Q:"Can I check hundreds of names at once?",
+    faq4A:"Yes, via the Bulk or Generator tab, up to 200 checks per run with a limited queue (4 parallel) so the registry is not overloaded. For scheduled automation or thousands of names, use the bundled check_domain.py CLI script — output goes straight to CSV/JSON.",
+    faq5Q:"Are the names I check stored on a server?",
+    faq5A:"There is no middleman server. Your browser asks PANDI RDAP directly. Watchlist, history, and result cache live only in your own browser localStorage.",
+    footerLine:"automated Indonesian domain checker. Registry data: PANDI via RDAP.",
+    footerNote:"Not an official PANDI site and not affiliated with any registrar. Availability changes every second — first come, first served.",
+    stAvailable:"Available", stTaken:"Registered", stUnknown:"Uncertain", stChecking:"Checking…",
+    open:"Open", restricted:"Restricted", needsDocs:"documents required",
+    registrar:"Registrar", registered:"Registered", expires:"Expires", daysLeft:"days left", expiredAgo:"days ago (past)",
+    nameservers:"Nameservers", statusCodes:"Status", premium:"Premium domain per registry — special pricing.",
+    shortName:"Very short name — likely premium/reserved.",
+    availNote:"No record in PANDI RDAP. Final confirmation at a registrar.",
+    dnsAvailNote:"RDAP unreachable; DNS shows NXDOMAIN. Probably available, not registry-confirmed.",
+    dnsTakenNote:"RDAP unreachable; DNS shows an actively registered domain.",
+    unknownNote:"Could not be confirmed right now. Retry, or check manually at PANDI WHOIS.",
+    rateNote:"Registry rate-limited the request (429). Wait a moment and re-check.",
+    btnRegister:"Register at Qwords", btnRegister2:"Niagahoster", btnCopy:"Copy", btnSave:"Save", btnSaved:"Saved", btnRemove:"Remove", btnRecheck:"Re-check",
+    copied:"Copied: ", copiedAvail:"available domain list copied.", noAvail:"No available domains to copy yet.",
+    progress:"Checking {done} of {total} domains…", progressDone:"Done: {total} domains checked.",
+    errEmpty:"Type a name first, not empty air.", errInvalid:"Invalid name. Use letters, numbers, and hyphens only (max 63 chars, no leading/trailing hyphen).",
+    errNoExt:"Select at least one extension first.", errBulkEmpty:"Paste at least one name for the bulk check.",
+    errTooMany:"Too many: {n} checks, limit is {max} per run. Reduce names or extensions.",
+    errGenEmpty:"Type a keyword first, e.g. kopi, studio, laundry service.",
+    recentLabel:"Recently checked:", watchLast:"Last status", neverChecked:"never checked",
+    exportEmpty:"No results to export yet.", stopped:"Checking stopped."
+  }
+};
+
+const GENERATOR = {
+  general:{pre:["","get","go","my","the","hello","halo"], suf:["","hub","lab","go","ku","kita","id","nusantara","digital","online","studio","works","space"]},
+  shop:{pre:["toko","warung","usaha","gerai","lapak","kedai",""], suf:["","shop","store","mart","ku","kita","online","nusantara","jaya","makmur","sejahtera","berkah"]},
+  tech:{pre:["","get","go","use","try"], suf:["","tech","labs","hub","ai","cloud","digital","data","soft","dev","systems","logic"]},
+  food:{pre:["warung","kedai","dapur","rasa",""], suf:["","food","kitchen","dapur","rasa","nikmat","lezat","kita","ku","nusantara","corner"]},
+  service:{pre:["jasa","layanan","solusi","mitra",""], suf:["","pro","express","cepat","terpercaya","solusi","mitra","group","jaya","utama"]},
+  personal:{pre:["","hello","halo","its","iam"], suf:["","","dev","works","studio","space","lab","notes","journey"]}
+};
+
+let lang = localStorage.getItem("cd_lang") || "id";
+let selectedExts = new Set(EXTENSIONS.filter(e => e.popular).map(e => e.ext));
+let results = new Map();       // domain -> result
+let resultOrder = [];          // domains in insertion order
+let favorites = new Set(JSON.parse(localStorage.getItem("cd_favorites") || "[]"));
+let recent = JSON.parse(localStorage.getItem("cd_recent") || "[]");
+let cache = {};
+try { cache = JSON.parse(localStorage.getItem("cd_cache") || "{}"); } catch(e){ cache = {}; }
+let activeFilter = "all";
+let running = null;            // {cancelled:boolean}
+
+const $ = id => document.getElementById(id);
+const t = key => (I18N[lang] && I18N[lang][key]) || I18N.id[key] || key;
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function toast(msg){
+  const el = $("toast"); el.textContent = msg; el.classList.add("show");
+  clearTimeout(toast._h); toast._h = setTimeout(() => el.classList.remove("show"), 2600);
+}
+function showError(msg){
+  const box = $("errorBox");
+  if(!msg){ box.classList.remove("show"); box.textContent = ""; return; }
+  box.textContent = msg; box.classList.add("show");
+}
+
+/* ---------- name handling ---------- */
+function normalizeName(raw){
+  if(!raw) return "";
+  let s = String(raw).trim().toLowerCase();
+  s = s.replace(/^https?:\/\//, "").replace(/^www\./, "");
+  s = s.split(/[\/?#]/)[0];
+  for(const ext of KNOWN_EXTS){
+    if(s.endsWith("." + ext)){ s = s.slice(0, -(ext.length + 1)); break; }
+  }
+  s = s.replace(/[\s_]+/g, "-").replace(/[^a-z0-9-]/g, "").replace(/-+/g, "-").replace(/^-+|-+$/g, "");
+  return s;
+}
+function isValidLabel(name){
+  return /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/.test(name) && name.length <= 63;
+}
+function splitDomain(domain){
+  for(const ext of KNOWN_EXTS){
+    if(domain.endsWith("." + ext)) return {name: domain.slice(0, -(ext.length + 1)), ext};
+  }
+  const i = domain.lastIndexOf(".");
+  return i > 0 ? {name: domain.slice(0, i), ext: domain.slice(i + 1)} : {name: domain, ext: ""};
+}
+function parseBulkTokens(text){
+  return text.split(/[\n,;]+/).map(x => x.trim()).filter(Boolean);
+}
+function expandTokens(tokens, exts){
+  const domains = new Set(); const invalid = [];
+  for(const tok of tokens){
+    const clean = tok.toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").split(/[\/?#]/)[0];
+    const hasKnownExt = KNOWN_EXTS.some(ext => clean.endsWith("." + ext) && clean.length > ext.length + 1);
+    if(hasKnownExt){
+      const {name} = splitDomain(clean);
+      if(isValidLabel(name)) domains.add(clean); else invalid.push(tok);
+    } else {
+      const name = normalizeName(tok);
+      if(!isValidLabel(name)){ invalid.push(tok); continue; }
+      for(const ext of exts) domains.add(name + "." + ext);
+    }
+  }
+  return {domains:[...domains], invalid};
+}
+function generateNames(keyword, category, count){
+  const base = normalizeName(keyword.replace(/\s+/g, ""));
+  const words = normalizeName(keyword).split("-").filter(Boolean);
+  const joined = words.join("");
+  const cfg = GENERATOR[category] || GENERATOR.general;
+  const out = new Set();
+  const add = n => { if(isValidLabel(n) && n.length >= 3) out.add(n); };
+  add(joined);
+  if(words.length > 1) add(words.join("-"));
+  for(const suf of cfg.suf) if(suf) add(joined + suf);
+  for(const pre of cfg.pre) if(pre) add(pre + joined);
+  for(const suf of cfg.suf) if(suf) add(joined + "-" + suf);
+  for(const pre of cfg.pre) if(pre) add(pre + "-" + joined);
+  for(const pre of cfg.pre) for(const suf of cfg.suf) if(pre && suf) add(pre + joined + suf);
+  return [...out].slice(0, count);
+}
+
+/* ---------- RDAP / DNS checking ---------- */
+function parseRdap(domain, data){
+  const {name, ext} = splitDomain(domain);
+  const events = {};
+  for(const ev of (data.events || [])) events[ev.eventAction] = ev.eventDate;
+  let registrar = "";
+  for(const ent of (data.entities || [])){
+    if((ent.roles || []).includes("registrar")){
+      const vcard = ent.vcardArray && ent.vcardArray[1];
+      if(Array.isArray(vcard)){
+        for(const field of vcard){ if(field[0] === "fn" && field[3]) registrar = field[3]; }
+      }
+    }
+  }
+  return {
+    domain, name, ext, status:"taken", source:"rdap",
+    registrar, registered:events["registration"] || "", expires:events["expiration"] || "",
+    changed:events["last changed"] || "",
+    statusCodes:(data.status || []).join(", "),
+    nameservers:(data.nameservers || []).map(n => (n.ldhName || "").toLowerCase()).filter(Boolean),
+    premium: !!data.premiumDomain,
+    dnssec: !!(data.secureDNS && data.secureDNS.delegationSigned),
+    note:"", checkedAt:new Date().toISOString()
+  };
+}
+async function fetchWithTimeout(url, opts, ms){
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms || 10000);
+  try { return await fetch(url, Object.assign({}, opts, {signal: ctrl.signal})); }
+  finally { clearTimeout(timer); }
+}
+async function dnsFallback(domain){
+  const {name, ext} = splitDomain(domain);
+  const base = {domain, name, ext, source:"dns", registrar:"", registered:"", expires:"", changed:"",
+    statusCodes:"", nameservers:[], premium:false, dnssec:false, checkedAt:new Date().toISOString()};
+  try{
+    const res = await fetchWithTimeout("https://dns.google/resolve?name=" + encodeURIComponent(domain) + "&type=NS", {}, 8000);
+    if(!res.ok) throw new Error("dns http " + res.status);
+    const data = await res.json();
+    if(data.Status === 3) return Object.assign(base, {status:"available", note:"dnsAvail"});
+    const ns = (data.Answer || []).filter(a => a.type === 2).map(a => String(a.data).replace(/\.$/, ""));
+    if(data.Status === 0 && ns.length) return Object.assign(base, {status:"taken", note:"dnsTaken", nameservers:ns});
+    return Object.assign(base, {status:"unknown", note:"unknown"});
+  }catch(e){
+    return Object.assign(base, {status:"unknown", note:"unknown"});
+  }
+}
+async function checkDomain(domain, force){
+  const cached = cache[domain];
+  if(!force && cached && (Date.now() - cached._ts) < CACHE_TTL_MS) return cached.result;
+  const {name, ext} = splitDomain(domain);
+  let result;
+  try{
+    const res = await fetchWithTimeout(RDAP_BASE + encodeURIComponent(domain),
+      {headers:{Accept:"application/rdap+json"}}, 10000);
+    if(res.status === 200){
+      result = parseRdap(domain, await res.json());
+    } else if(res.status === 404){
+      result = {domain, name, ext, status:"available", source:"rdap", registrar:"", registered:"",
+        expires:"", changed:"", statusCodes:"", nameservers:[], premium:false, dnssec:false,
+        note:"avail", checkedAt:new Date().toISOString()};
+    } else if(res.status === 429){
+      result = {domain, name, ext, status:"unknown", source:"rdap", registrar:"", registered:"",
+        expires:"", changed:"", statusCodes:"", nameservers:[], premium:false, dnssec:false,
+        note:"rate", checkedAt:new Date().toISOString()};
+    } else {
+      result = await dnsFallback(domain);
+    }
+  }catch(e){
+    result = await dnsFallback(domain);
+  }
+  if(result.status !== "unknown"){
+    cache[domain] = {_ts: Date.now(), result};
+    try { localStorage.setItem("cd_cache", JSON.stringify(cache)); } catch(e){}
+  }
+  return result;
+}
+
+async function runChecks(domains, force){
+  if(running) running.cancelled = true;
+  const run = {cancelled:false}; running = run;
+  showError("");
+  for(const d of domains){
+    if(!results.has(d)) resultOrder.push(d);
+    const {name, ext} = splitDomain(d);
+    results.set(d, {domain:d, name, ext, status:"checking", source:"", registrar:"", registered:"",
+      expires:"", changed:"", statusCodes:"", nameservers:[], premium:false, dnssec:false, note:"", checkedAt:""});
+  }
+  renderAll();
+  $("progressWrap").classList.add("show");
+  let done = 0;
+  const queue = domains.slice();
+  const updateProgress = () => {
+    $("progressFill").style.width = (domains.length ? Math.round(done / domains.length * 100) : 100) + "%";
+    $("progressText").textContent = done >= domains.length
+      ? t("progressDone").replace("{total}", domains.length)
+      : t("progress").replace("{done}", done).replace("{total}", domains.length);
+  };
+  updateProgress();
+  async function worker(){
+    while(queue.length && !run.cancelled){
+      const domain = queue.shift();
+      const result = await checkDomain(domain, force);
+      if(run.cancelled) break;
+      results.set(domain, result);
+      done++; updateProgress(); renderAll();
+      await new Promise(r => setTimeout(r, 120));
+    }
+  }
+  await Promise.all(Array.from({length: Math.min(CONCURRENCY, domains.length)}, worker));
+  if(run.cancelled){
+    for(const d of domains){
+      const r = results.get(d);
+      if(r && r.status === "checking") results.set(d, Object.assign({}, r, {status:"unknown", note:"unknown"}));
+    }
+    toast(t("stopped"));
+  }
+  if(running === run) running = null;
+  updateProgress(); renderAll();
+  setTimeout(() => { if(!running) $("progressWrap").classList.remove("show"); }, 4000);
+}
+function guardAndRun(domains, force){
+  if(!domains.length){ showError(t("errEmpty")); return false; }
+  if(domains.length > MAX_CHECKS){
+    showError(t("errTooMany").replace("{n}", domains.length).replace("{max}", MAX_CHECKS));
+    return false;
+  }
+  runChecks(domains, force);
+  return true;
+}
+
+/* ---------- rendering ---------- */
+function fmtDate(iso){
+  if(!iso) return "";
+  const d = new Date(iso);
+  if(isNaN(d)) return iso;
+  return d.toLocaleDateString(lang === "id" ? "id-ID" : "en-GB", {day:"numeric", month:"short", year:"numeric"});
+}
+function expiryNote(iso){
+  if(!iso) return "";
+  const days = Math.ceil((new Date(iso) - Date.now()) / 86400000);
+  if(isNaN(days)) return "";
+  return days >= 0 ? " (" + days + " " + t("daysLeft") + ")" : " (" + Math.abs(days) + " " + t("expiredAgo") + ")";
+}
+function noteText(r){
+  if(r.note === "avail") return t("availNote");
+  if(r.note === "dnsAvail") return t("dnsAvailNote");
+  if(r.note === "dnsTaken") return t("dnsTakenNote");
+  if(r.note === "rate") return t("rateNote");
+  if(r.note === "unknown") return t("unknownNote");
+  return "";
+}
+function statusLabel(status){
+  return status === "available" ? t("stAvailable") : status === "taken" ? t("stTaken")
+    : status === "checking" ? t("stChecking") : t("stUnknown");
+}
+function extMeta(ext){ return EXTENSIONS.find(e => e.ext === ext); }
+
+function cardHtml(r){
+  const meta = extMeta(r.ext);
+  const saved = favorites.has(r.domain);
+  let metaRows = "";
+  if(r.status === "taken"){
+    if(r.registrar) metaRows += "<div>" + t("registrar") + ": <b>" + esc(r.registrar) + "</b></div>";
+    if(r.registered) metaRows += "<div>" + t("registered") + ": <b>" + esc(fmtDate(r.registered)) + "</b></div>";
+    if(r.expires) metaRows += "<div>" + t("expires") + ": <b>" + esc(fmtDate(r.expires)) + esc(expiryNote(r.expires)) + "</b></div>";
+    if(r.nameservers && r.nameservers.length) metaRows += "<div>" + t("nameservers") + ": " + esc(r.nameservers.join(", ")) + "</div>";
+    if(r.statusCodes) metaRows += "<div>" + t("statusCodes") + ": " + esc(r.statusCodes) + "</div>";
+  }
+  if(r.premium) metaRows += '<div class="warn">' + t("premium") + "</div>";
+  if(r.status === "available" && r.name.length <= 3) metaRows += '<div class="warn">' + t("shortName") + "</div>";
+  if(meta && meta.group === "restricted" && r.status === "available")
+    metaRows += '<div class="warn">.' + esc(r.ext) + " — " + t("needsDocs") + ": " + esc(lang === "id" ? meta.idDocs : meta.enDocs) + "</div>";
+  const note = noteText(r);
+  if(note) metaRows += "<div>" + esc(note) + "</div>";
+  if(r.source) metaRows += '<div style="color:var(--muted)">' + (r.source === "rdap" ? "RDAP PANDI" : "DNS (fallback)") +
+    (r.checkedAt ? " · " + esc(new Date(r.checkedAt).toLocaleTimeString(lang === "id" ? "id-ID" : "en-GB")) : "") + "</div>";
+
+  let actions = "";
+  if(r.status === "available"){
+    actions += '<a class="act-register" href="https://www.qwords.com/domain-id" target="_blank" rel="noopener" data-copy-domain="' + esc(r.domain) + '">' + t("btnRegister") + "</a>";
+    actions += '<a class="act-plain" href="https://niagahoster.co.id/domain-murah" target="_blank" rel="noopener" data-copy-domain="' + esc(r.domain) + '">' + t("btnRegister2") + "</a>";
+  }
+  actions += '<button class="act-plain" type="button" data-action="copy" data-domain="' + esc(r.domain) + '">' + t("btnCopy") + "</button>";
+  actions += '<button class="act-plain' + (saved ? " saved" : "") + '" type="button" data-action="save" data-domain="' + esc(r.domain) + '">' + (saved ? t("btnSaved") : t("btnSave")) + "</button>";
+  actions += '<a class="act-plain" href="' + RDAP_BASE + esc(r.domain) + '" target="_blank" rel="noopener">RDAP</a>';
+  actions += '<a class="act-plain" href="https://pandi.id/whois" target="_blank" rel="noopener">WHOIS</a>';
+
+  return '<article class="card ' + r.status + '">' +
+    '<div class="card-head"><div class="domain-name">' + esc(r.name) + '<span class="ext">.' + esc(r.ext) + '</span></div>' +
+    '<span class="status ' + r.status + '">' + statusLabel(r.status) + "</span></div>" +
+    (metaRows ? '<div class="meta">' + metaRows + "</div>" : "") +
+    '<div class="card-actions">' + actions + "</div></article>";
+}
+
+function visibleResults(){
+  let list = resultOrder.map(d => results.get(d)).filter(Boolean);
+  if(activeFilter === "saved") list = list.filter(r => favorites.has(r.domain));
+  else if(activeFilter !== "all") list = list.filter(r => r.status === activeFilter);
+  const sort = $("sortSelect").value;
+  const rank = {available:0, unknown:1, checking:2, taken:3};
+  if(sort === "name") list.sort((a,b) => a.domain.localeCompare(b.domain));
+  else if(sort === "expiry") list.sort((a,b) => (a.expires || "9999").localeCompare(b.expires || "9999"));
+  else list.sort((a,b) => (rank[a.status] - rank[b.status]) || a.domain.localeCompare(b.domain));
+  return list;
+}
+function renderAll(){
+  const all = resultOrder.map(d => results.get(d)).filter(Boolean);
+  $("statChecked").textContent = all.filter(r => r.status !== "checking").length;
+  $("statAvailable").textContent = all.filter(r => r.status === "available").length;
+  $("statTaken").textContent = all.filter(r => r.status === "taken").length;
+  $("statUnknown").textContent = all.filter(r => r.status === "unknown").length;
+  const vis = visibleResults();
+  $("resultsGrid").innerHTML = vis.map(cardHtml).join("");
+  $("emptyState").style.display = all.length ? "none" : "block";
+  renderWatchlist();
+  renderRecent();
+}
+function renderWatchlist(){
+  const items = [...favorites].sort();
+  $("watchEmpty").style.display = items.length ? "none" : "block";
+  $("watchGrid").innerHTML = items.map(domain => {
+    const r = results.get(domain) || (cache[domain] && cache[domain].result);
+    const last = r ? statusLabel(r.status) + (r.checkedAt ? " · " + fmtDate(r.checkedAt) : "") : t("neverChecked");
+    return '<div class="watch-item"><div><b>' + esc(domain) + "</b><small>" + t("watchLast") + ": " + esc(last) + '</small></div><span class="spacer"></span>' +
+      '<button class="btn ghost" type="button" data-action="recheck-one" data-domain="' + esc(domain) + '">' + t("btnRecheck") + "</button>" +
+      '<button class="btn ghost" type="button" data-action="save" data-domain="' + esc(domain) + '">' + t("btnRemove") + "</button></div>";
+  }).join("");
+}
+function renderRecent(){
+  const row = $("recentRow");
+  if(!recent.length){ row.innerHTML = ""; return; }
+  row.innerHTML = '<span style="align-self:center;color:var(--muted);font-size:13px;font-weight:700">' + t("recentLabel") + "</span>" +
+    recent.slice(0, 8).map(n => '<button type="button" data-recent="' + esc(n) + '">' + esc(n) + "</button>").join("");
+}
+function renderExtGrid(){
+  $("extGrid").innerHTML = EXTENSIONS.map(e => {
+    const on = selectedExts.has(e.ext);
+    return '<button type="button" class="ext-chip' + (on ? " on" : "") + '" data-ext="' + e.ext + '" aria-pressed="' + on + '">' +
+      "<b>." + e.ext + "</b><small>" + esc(lang === "id" ? e.idNote : e.enNote) + "</small>" +
+      (e.group === "restricted" ? '<span class="badge">' + t("restricted") + "</span>" : "") + "</button>";
+  }).join("");
+}
+function renderGuide(){
+  $("guideBody").innerHTML = EXTENSIONS.map(e =>
+    '<tr><td class="ext-cell">.' + e.ext + "</td><td>" + esc(lang === "id" ? e.idFor : e.enFor) + "</td><td>" +
+    esc(lang === "id" ? e.idDocs : e.enDocs) + '</td><td><span class="pill ' + e.group + '">' +
+    (e.group === "open" ? t("open") : t("restricted")) + "</span></td></tr>").join("");
+}
+function applyLang(){
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-html]").forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); });
+  $("langId").classList.toggle("active", lang === "id");
+  $("langEn").classList.toggle("active", lang === "en");
+  localStorage.setItem("cd_lang", lang);
+  renderExtGrid(); renderGuide(); renderAll();
+}
+
+/* ---------- export / copy ---------- */
+function download(filename, content, type){
+  const blob = new Blob([content], {type});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+function csvCell(v){ return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; }
+function exportCsv(){
+  const all = resultOrder.map(d => results.get(d)).filter(r => r && r.status !== "checking");
+  if(!all.length){ toast(t("exportEmpty")); return; }
+  const head = ["domain","status","source","registrar","registered","expires","premium","nameservers","status_codes","checked_at"];
+  const lines = [head.join(",")].concat(all.map(r => [
+    r.domain, r.status, r.source, r.registrar, r.registered, r.expires, r.premium ? "yes" : "no",
+    (r.nameservers || []).join(" "), r.statusCodes, r.checkedAt].map(csvCell).join(",")));
+  download("cari-domain-indonesia.csv", lines.join("\n"), "text/csv;charset=utf-8");
+}
+function exportJson(){
+  const all = resultOrder.map(d => results.get(d)).filter(r => r && r.status !== "checking");
+  if(!all.length){ toast(t("exportEmpty")); return; }
+  download("cari-domain-indonesia.json", JSON.stringify(all, null, 2), "application/json");
+}
+async function copyText(text, msg){
+  try { await navigator.clipboard.writeText(text); toast(msg); }
+  catch(e){
+    const ta = document.createElement("textarea");
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    document.execCommand("copy"); ta.remove(); toast(msg);
+  }
+}
+
+/* ---------- events ---------- */
+function rememberRecent(name){
+  recent = [name].concat(recent.filter(n => n !== name)).slice(0, 12);
+  localStorage.setItem("cd_recent", JSON.stringify(recent));
+}
+function selectedExtList(){ return EXTENSIONS.filter(e => selectedExts.has(e.ext)).map(e => e.ext); }
+
+$("singleForm").addEventListener("submit", ev => {
+  ev.preventDefault();
+  const raw = $("singleInput").value;
+  const name = normalizeName(raw);
+  if(!raw.trim()){ showError(t("errEmpty")); return; }
+  if(!isValidLabel(name)){ showError(t("errInvalid")); return; }
+  const exts = selectedExtList();
+  if(!exts.length){ showError(t("errNoExt")); return; }
+  rememberRecent(name);
+  guardAndRun(exts.map(ext => name + "." + ext), false);
+});
+$("bulkBtn").addEventListener("click", () => {
+  const tokens = parseBulkTokens($("bulkInput").value);
+  if(!tokens.length){ showError(t("errBulkEmpty")); return; }
+  const exts = selectedExtList();
+  const needsExts = tokens.some(tok => !KNOWN_EXTS.some(ext => tok.toLowerCase().endsWith("." + ext)));
+  if(needsExts && !exts.length){ showError(t("errNoExt")); return; }
+  const {domains, invalid} = expandTokens(tokens, exts);
+  if(invalid.length) showError(t("errInvalid") + " (" + invalid.slice(0, 5).join(", ") + ")");
+  if(domains.length) guardAndRun(domains, false);
+});
+$("genBtn").addEventListener("click", () => {
+  const kw = $("genKeyword").value.trim();
+  if(!kw){ showError(t("errGenEmpty")); return; }
+  const exts = selectedExtList();
+  if(!exts.length){ showError(t("errNoExt")); return; }
+  const names = generateNames(kw, $("genCategory").value, parseInt($("genCount").value, 10));
+  if(!names.length){ showError(t("errInvalid")); return; }
+  rememberRecent(normalizeName(kw));
+  const domains = [];
+  for(const n of names) for(const ext of exts) domains.push(n + "." + ext);
+  guardAndRun(domains, false);
+});
+document.querySelectorAll(".tab").forEach(tab => {
+  tab.addEventListener("click", () => {
+    document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x === tab));
+    document.querySelectorAll(".mode").forEach(m => m.classList.toggle("active", m.id === "mode-" + tab.dataset.mode));
+  });
+});
+$("extGrid").addEventListener("click", ev => {
+  const chip = ev.target.closest("[data-ext]"); if(!chip) return;
+  const ext = chip.dataset.ext;
+  if(selectedExts.has(ext)) selectedExts.delete(ext); else selectedExts.add(ext);
+  renderExtGrid();
+});
+$("extPopular").addEventListener("click", () => { selectedExts = new Set(EXTENSIONS.filter(e => e.popular).map(e => e.ext)); renderExtGrid(); });
+$("extAll").addEventListener("click", () => { selectedExts = new Set(EXTENSIONS.map(e => e.ext)); renderExtGrid(); });
+$("extNone").addEventListener("click", () => { selectedExts = new Set(); renderExtGrid(); });
+$("stopBtn").addEventListener("click", () => { if(running) running.cancelled = true; });
+$("filters").addEventListener("click", ev => {
+  const btn = ev.target.closest("[data-filter]"); if(!btn) return;
+  activeFilter = btn.dataset.filter;
+  document.querySelectorAll(".filter-btn").forEach(b => b.classList.toggle("active", b === btn));
+  renderAll();
+});
+$("sortSelect").addEventListener("change", renderAll);
+$("exportCsvBtn").addEventListener("click", exportCsv);
+$("exportJsonBtn").addEventListener("click", exportJson);
+$("copyAvailableBtn").addEventListener("click", () => {
+  const avail = resultOrder.map(d => results.get(d)).filter(r => r && r.status === "available").map(r => r.domain);
+  if(!avail.length){ toast(t("noAvail")); return; }
+  copyText(avail.join("\n"), avail.length + " " + t("copiedAvail"));
+});
+$("recheckWatchBtn").addEventListener("click", () => {
+  if(!favorites.size){ toast(t("watchEmptyTitle")); return; }
+  guardAndRun([...favorites], true);
+});
+document.addEventListener("click", ev => {
+  const reg = ev.target.closest("[data-copy-domain]");
+  if(reg){ copyText(reg.dataset.copyDomain, t("copied") + reg.dataset.copyDomain); return; }
+  const recentBtn = ev.target.closest("[data-recent]");
+  if(recentBtn){
+    $("singleInput").value = recentBtn.dataset.recent;
+    $("singleForm").requestSubmit();
+    return;
+  }
+  const btn = ev.target.closest("[data-action]"); if(!btn) return;
+  const domain = btn.dataset.domain;
+  if(btn.dataset.action === "copy") copyText(domain, t("copied") + domain);
+  if(btn.dataset.action === "save"){
+    if(favorites.has(domain)) favorites.delete(domain); else favorites.add(domain);
+    localStorage.setItem("cd_favorites", JSON.stringify([...favorites]));
+    renderAll();
+  }
+  if(btn.dataset.action === "recheck-one") guardAndRun([domain], true);
+});
+$("langId").addEventListener("click", () => { lang = "id"; applyLang(); });
+$("langEn").addEventListener("click", () => { lang = "en"; applyLang(); });
+document.addEventListener("keydown", ev => {
+  if((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "k"){
+    ev.preventDefault(); $("singleInput").focus(); $("singleInput").select();
+  }
+});
+
+/* ---------- init + URL automation params ----------
+   ?q=tokonusantara            -> prefill + auto-check selected extensions
+   ?q=nama&ext=id,co.id,ai.id  -> check only those extensions
+   ?names=a,b,c&ext=id,my.id   -> bulk auto-check                        */
+applyLang();
+(function initFromUrl(){
+  const params = new URLSearchParams(location.search);
+  const extParam = params.get("ext");
+  if(extParam){
+    const wanted = extParam.split(",").map(s => s.trim().replace(/^\./, "")).filter(s => KNOWN_EXTS.includes(s));
+    if(wanted.length){ selectedExts = new Set(wanted); renderExtGrid(); }
+  }
+  const names = params.get("names");
+  const q = params.get("q");
+  if(names){
+    document.querySelector('[data-mode="bulk"]').click();
+    $("bulkInput").value = names.split(",").join("\n");
+    $("bulkBtn").click();
+  } else if(q){
+    $("singleInput").value = q;
+    if(params.get("auto") !== "0") $("singleForm").requestSubmit();
+  }
+})();
+</script>
+</body>
+</html>
