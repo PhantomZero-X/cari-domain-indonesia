@@ -146,7 +146,32 @@ footer{background:var(--ink);color:#d0d5dd;padding:34px 0;margin-top:56px;font-s
 footer a{color:#fff}
 .toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,80px);background:var(--ink);color:#fff;padding:12px 20px;border-radius:12px;font-weight:700;font-size:14px;transition:transform .25s;z-index:50;max-width:90vw;text-align:center}
 .toast.show{transform:translate(-50%,0)}
+.scan-steps{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 4px}
+.scan-step{border:1px solid var(--line);background:var(--grey-bg);color:var(--muted);border-radius:999px;padding:6px 13px;font-size:13px;font-weight:700}
+.scan-step.running{border-color:var(--amber);background:var(--amber-bg);color:var(--amber)}
+.scan-step.done{border-color:#a6f4c5;background:var(--green-bg);color:var(--green)}
+.scan-step.failed{border-color:#fecdca;background:#fef3f2;color:var(--red-dark)}
+.scan-summary{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0}
+.scan-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:14px}
+.scan-card{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+.scan-card.wide{grid-column:1/-1}
+.scan-card h3{margin:0 0 10px;font-size:16px;letter-spacing:-.01em}
+.scan-card .meta{font-size:13.5px}
+.ip-row{border-top:1px solid var(--line);padding:10px 0}
+.ip-row:first-of-type{border-top:0;padding-top:2px}
+.ip-addr{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:800;font-size:16px;word-break:break-all}
+.cdn-badge{display:inline-block;background:var(--amber-bg);color:var(--amber);font-size:11px;font-weight:800;border-radius:999px;padding:3px 9px;margin-left:8px;vertical-align:middle}
+.dns-table{width:100%;border-collapse:collapse;font-size:13.5px}
+.dns-table td{border-bottom:1px solid var(--line);padding:8px 6px;vertical-align:top;word-break:break-all}
+.dns-table td.type{font-weight:800;white-space:nowrap;width:64px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.sub-list{display:flex;flex-wrap:wrap;gap:7px;max-height:260px;overflow:auto}
+.sub-list span{border:1px solid var(--line);background:var(--grey-bg);border-radius:999px;padding:5px 11px;font-size:13px;font-weight:600}
+.alert-box{border-radius:12px;padding:13px 16px;font-size:14.5px;margin:14px 0}
+.alert-box.red{background:#fef3f2;border:1px solid #fecdca;color:#7a271a}
+.alert-box.amber{background:var(--amber-bg);border:1px solid #fedf89;color:#7a2e0e}
 @media(max-width:760px){
+  .scan-summary{grid-template-columns:repeat(2,1fr)}
   .topbar nav a{display:none}
   .search-row{flex-direction:column}
   .btn{padding:15px}
@@ -187,6 +212,7 @@ footer a{color:#fff}
       <button class="tab active" data-mode="single" type="button" data-i18n="tabSingle">Satu Nama</button>
       <button class="tab" data-mode="bulk" type="button" data-i18n="tabBulk">Bulk / Massal</button>
       <button class="tab" data-mode="generator" type="button" data-i18n="tabGen">Generator Nama</button>
+      <button class="tab" data-mode="scan" type="button" data-i18n="tabScan">Scan Domain</button>
     </div>
 
     <div class="mode active" id="mode-single">
@@ -227,7 +253,25 @@ footer a{color:#fff}
       <p class="hint" data-i18n="hintGen">Kata kunci digabung otomatis dengan awalan/akhiran khas Indonesia (toko, usaha, nusantara, kita, ku, hub, lab, dan lainnya), lalu semua variasi langsung dicek ketersediaannya.</p>
     </div>
 
-    <div class="ext-head">
+    <div class="mode" id="mode-scan">
+      <form class="search-row" id="scanForm">
+        <label class="search-box"><span class="prefix">https://</span>
+          <input id="scanInput" type="text" autocomplete="off" spellcheck="false" placeholder="dpr.go.id" aria-label="Domain untuk di-scan">
+        </label>
+        <button class="btn" type="submit" data-i18n="btnScan">Scan Sekarang</button>
+      </form>
+      <p class="hint" data-i18n="hintScan">Masukkan domain lengkap apa pun. Otomatis di-scan: data registrasi RDAP, semua record DNS, IP publik + ASN/negara, nameserver, MX/SPF/DMARC, dan subdomain dari log sertifikat. Data publik saja — IP yang tampil adalah IP dari DNS publik, yang untuk situs di belakang CDN adalah IP edge CDN, bukan IP server asal.</p>
+      <div class="recent">
+        <span style="align-self:center;color:var(--muted);font-size:13px;font-weight:700" data-i18n="scanExamples">Contoh:</span>
+        <button type="button" data-scan-example="dpr.go.id">dpr.go.id</button>
+        <button type="button" data-scan-example="dpr.co.id">dpr.co.id</button>
+        <button type="button" data-scan-example="tokopedia.com">tokopedia.com</button>
+        <button type="button" data-scan-example="example.id">example.id</button>
+      </div>
+      <div id="scanOutput"></div>
+    </div>
+
+    <div class="ext-head" id="extHead">
       <h2 data-i18n="extTitle">Ekstensi yang dicek</h2>
       <span class="spacer"></span>
       <button class="link-btn" id="extPopular" type="button" data-i18n="extPopular">Populer saja</button>
@@ -421,7 +465,27 @@ const I18N = {
     errTooMany:"Terlalu banyak: {n} pengecekan, batasnya {max} per jalan. Kurangi nama atau ekstensi.",
     errGenEmpty:"Isi kata kunci dulu, misalnya: kopi, studio, jasa laundry.",
     recentLabel:"Terakhir dicek:", watchLast:"Status terakhir", neverChecked:"belum pernah dicek",
-    exportEmpty:"Belum ada hasil untuk di-export.", stopped:"Pengecekan dihentikan."
+    exportEmpty:"Belum ada hasil untuk di-export.", stopped:"Pengecekan dihentikan.",
+    tabScan:"Scan Domain", btnScan:"Scan Sekarang", scanExamples:"Contoh:",
+    hintScan:"Masukkan domain lengkap apa pun. Otomatis di-scan: data registrasi RDAP, semua record DNS, IP publik + ASN/negara, nameserver, MX/SPF/DMARC, dan subdomain dari log sertifikat. Data publik saja — IP yang tampil adalah IP dari DNS publik, yang untuk situs di belakang CDN adalah IP edge CDN, bukan IP server asal.",
+    scanStepRdap:"Registrasi (RDAP)", scanStepDns:"Record DNS", scanStepIp:"IP + ASN", scanStepMail:"Email (MX/SPF/DMARC)", scanStepSub:"Subdomain (sertifikat)",
+    scanSummaryIp:"IP publik ditemukan", scanSummarySub:"Subdomain ditemukan", scanSummaryNs:"Nameserver", scanSummaryExpiry:"Kedaluwarsa",
+    scanRegTitle:"Registrasi", scanIpTitle:"IP Publik dari DNS", scanDnsTitle:"Record DNS", scanMailTitle:"Keamanan Email", scanSubTitle:"Subdomain dari Log Sertifikat",
+    scanNoRdap:"Bukan domain .id — data registrasi RDAP PANDI tidak berlaku. Record DNS di bawah tetap dari DNS publik.",
+    scanNotRegistered:"Tidak ada record registrasi di RDAP PANDI untuk domain ini.",
+    scanNoIp:"Tidak ada IP publik (A/AAAA) yang ter-resolve saat ini.",
+    scanCdn:"IP edge CDN", scanCdnNote:"IP ini milik CDN, bukan server asal. IP origin di belakang CDN memang tidak dipublikasikan dan tidak dicari di sini.",
+    scanCountry:"Negara", scanCity:"Kota", scanIsp:"ISP/Organisasi", scanAsn:"ASN", scanPtr:"Reverse DNS (PTR)",
+    scanDnsStatus:"Status DNS", scanDnssec:"DNSSEC (AD flag)", scanYes:"Ya", scanNo:"Tidak",
+    scanSpf:"SPF", scanDmarc:"DMARC", scanMx:"Mail server (MX)", scanNone:"Tidak ditemukan",
+    scanSubNote:"Dari sertifikat TLS publik (CertSpotter/crt.sh). Daftar bisa tidak lengkap dan bisa berisi nama lama yang sudah tidak aktif.",
+    scanNoSub:"Tidak ada subdomain ditemukan di log sertifikat.",
+    scanExpiredNs:"PERINGATAN: nameserver menunjuk ke layanan expired/parkir dan/atau status domain dalam masa auto-renew/redemption. DNS domain ini kemungkinan mati — ini bukan situs aktif.",
+    scanServfail:"DNS mengembalikan SERVFAIL dari resolver publik: nameserver domain tidak menjawab. Domain terdaftar belum tentu situsnya hidup.",
+    scanNxdomain:"DNS mengembalikan NXDOMAIN: nama ini tidak ada di DNS publik.",
+    scanExport:"Export Laporan JSON", scanCopySubs:"Salin Subdomain", scanCopiedSubs:"daftar subdomain disalin.",
+    scanErrDomain:"Masukkan domain lengkap yang valid, misalnya dpr.go.id atau tokopedia.com.",
+    scanSource:"Sumber", scanCheckedAt:"Di-scan", scanTtl:"TTL"
   },
   en:{
     tagline:"Indonesian Domain Automation", navCheck:"Check Domain", navGuide:"Extension Guide",
@@ -476,7 +540,27 @@ const I18N = {
     errTooMany:"Too many: {n} checks, limit is {max} per run. Reduce names or extensions.",
     errGenEmpty:"Type a keyword first, e.g. kopi, studio, laundry service.",
     recentLabel:"Recently checked:", watchLast:"Last status", neverChecked:"never checked",
-    exportEmpty:"No results to export yet.", stopped:"Checking stopped."
+    exportEmpty:"No results to export yet.", stopped:"Checking stopped.",
+    tabScan:"Scan Domain", btnScan:"Scan Now", scanExamples:"Examples:",
+    hintScan:"Enter any full domain. It is scanned automatically: RDAP registration data, all DNS records, public IPs with ASN/country, nameservers, MX/SPF/DMARC, and subdomains from certificate logs. Public data only — IPs shown come from public DNS, which for CDN-fronted sites are CDN edge IPs, not the origin server IP.",
+    scanStepRdap:"Registration (RDAP)", scanStepDns:"DNS records", scanStepIp:"IP + ASN", scanStepMail:"Email (MX/SPF/DMARC)", scanStepSub:"Subdomains (certificates)",
+    scanSummaryIp:"Public IPs found", scanSummarySub:"Subdomains found", scanSummaryNs:"Nameservers", scanSummaryExpiry:"Expires",
+    scanRegTitle:"Registration", scanIpTitle:"Public IPs from DNS", scanDnsTitle:"DNS Records", scanMailTitle:"Email Security", scanSubTitle:"Subdomains from Certificate Logs",
+    scanNoRdap:"Not a .id domain — PANDI RDAP registration data does not apply. DNS records below still come from public DNS.",
+    scanNotRegistered:"No registration record in PANDI RDAP for this domain.",
+    scanNoIp:"No public IP (A/AAAA) resolves right now.",
+    scanCdn:"CDN edge IP", scanCdnNote:"This IP belongs to a CDN, not the origin server. Origin IPs behind a CDN are intentionally unpublished and are not hunted here.",
+    scanCountry:"Country", scanCity:"City", scanIsp:"ISP/Organization", scanAsn:"ASN", scanPtr:"Reverse DNS (PTR)",
+    scanDnsStatus:"DNS status", scanDnssec:"DNSSEC (AD flag)", scanYes:"Yes", scanNo:"No",
+    scanSpf:"SPF", scanDmarc:"DMARC", scanMx:"Mail servers (MX)", scanNone:"Not found",
+    scanSubNote:"From public TLS certificates (CertSpotter/crt.sh). The list can be incomplete and may contain old names that no longer resolve.",
+    scanNoSub:"No subdomains found in certificate logs.",
+    scanExpiredNs:"WARNING: nameservers point to an expired/parking service and/or the domain is in auto-renew/redemption. This domain's DNS is likely dead — it is not a live site.",
+    scanServfail:"DNS returns SERVFAIL from public resolvers: the domain's nameservers do not answer. A registered domain does not mean a live site.",
+    scanNxdomain:"DNS returns NXDOMAIN: this name does not exist in public DNS.",
+    scanExport:"Export JSON Report", scanCopySubs:"Copy Subdomains", scanCopiedSubs:"subdomain list copied.",
+    scanErrDomain:"Enter a valid full domain, e.g. dpr.go.id or tokopedia.com.",
+    scanSource:"Source", scanCheckedAt:"Scanned", scanTtl:"TTL"
   }
 };
 
@@ -703,6 +787,289 @@ function guardAndRun(domains, force){
   return true;
 }
 
+/* ---------- domain scan (public DNS / RDAP / certificate logs) ---------- */
+let scanState = null;
+const DNS_TYPES = ["A","AAAA","CNAME","MX","TXT","NS","SOA","CAA","DS"];
+const DNS_STATUS = {0:"NOERROR",1:"FORMERR",2:"SERVFAIL",3:"NXDOMAIN",4:"NOTIMP",5:"REFUSED"};
+const CDN_HINTS = ["akamai","edgesuite","akamaihd","cloudflare","fastly","cloudfront","bunnycdn","keycdn","edgecast","limelight","cdn77","stackpath"];
+
+function normalizeScanDomain(raw){
+  let s = String(raw || "").trim().toLowerCase();
+  s = s.replace(/^https?:\/\//, "").split(/[\/?#]/)[0].replace(/\.$/, "");
+  if(s && !s.includes(".")) s += ".id";
+  const labels = s.split(".");
+  if(labels.length < 2 || !labels.every(l => isValidLabel(l))) return "";
+  return s;
+}
+async function doh(name, type, resolver){
+  const url = resolver === "cloudflare"
+    ? "https://cloudflare-dns.com/dns-query?name=" + encodeURIComponent(name) + "&type=" + type
+    : "https://dns.google/resolve?name=" + encodeURIComponent(name) + "&type=" + type;
+  const opts = resolver === "cloudflare" ? {headers:{Accept:"application/dns-json"}} : {};
+  const res = await fetchWithTimeout(url, opts, 9000);
+  if(!res.ok) throw new Error("doh http " + res.status);
+  const data = await res.json();
+  return {status: data.Status, ad: !!data.AD,
+    answers: (data.Answer || []).map(a => ({name:String(a.name).replace(/\.$/, ""), type:a.type, ttl:a.TTL, data:String(a.data)}))};
+}
+function reverseName(ip){
+  if(ip.includes(":")){
+    const parts = ip.split("::");
+    let head = parts[0] ? parts[0].split(":") : [];
+    let tail = parts.length > 1 && parts[1] ? parts[1].split(":") : [];
+    while(head.length + tail.length < 8) head.push("0");
+    const groups = head.concat(tail).map(g => g.padStart(4, "0"));
+    return groups.join("").split("").reverse().join(".") + ".ip6.arpa";
+  }
+  return ip.split(".").reverse().join(".") + ".in-addr.arpa";
+}
+function detectCdn(text){
+  const s = String(text || "").toLowerCase();
+  return CDN_HINTS.some(h => s.includes(h));
+}
+function setStep(key, state){ if(scanState){ scanState.steps[key] = state; renderScan(); } }
+
+async function scanDomain(domain){
+  scanState = {domain, checkedAt:new Date().toISOString(),
+    steps:{rdap:"running", dns:"running", ip:"", mail:"", sub:"running"},
+    rdap:null, dns:{}, www:null, dnsStatus:null, dnssec:false, crossCheck:"",
+    ips:[], mail:{mx:[], spf:"", dmarc:""}, subs:[], subSource:"", alerts:[]};
+  renderScan();
+  const registrable = splitDomain(domain).name + "." + splitDomain(domain).ext;
+  const isId = domain.endsWith(".id");
+
+  const rdapJob = (async () => {
+    if(!isId){ scanState.rdap = {notId:true}; setStep("rdap", "done"); return; }
+    try{
+      const r = await checkDomain(registrable, true);
+      scanState.rdap = r;
+      const nsText = (r.nameservers || []).join(" ");
+      const statusText = (r.statusCodes || "").toLowerCase();
+      if(/expired|parking|parkir/.test(nsText) || /auto renew|redemption|pending delete/.test(statusText))
+        scanState.alerts.push("expiredNs");
+      setStep("rdap", "done");
+    }catch(e){ setStep("rdap", "failed"); }
+  })();
+
+  const dnsJob = (async () => {
+    const jobs = DNS_TYPES.map(async type => {
+      try{ scanState.dns[type] = await doh(domain, type, "google"); }
+      catch(e){ scanState.dns[type] = {status:-1, ad:false, answers:[]}; }
+    });
+    jobs.push((async () => {
+      try{ scanState.www = domain.startsWith("www.") ? null : await doh("www." + domain, "A", "google"); }
+      catch(e){ scanState.www = null; }
+    })());
+    await Promise.all(jobs);
+    const a = scanState.dns.A || {status:-1, answers:[]};
+    scanState.dnsStatus = a.status;
+    scanState.dnssec = !!(scanState.dns.DS && scanState.dns.DS.answers.length) || !!(a.ad);
+    if(a.status === 2){
+      scanState.alerts.push("servfail");
+      try{
+        const cf = await doh(domain, "A", "cloudflare");
+        scanState.crossCheck = "Cloudflare DoH: " + (DNS_STATUS[cf.status] || cf.status);
+      }catch(e){}
+    }
+    if(a.status === 3) scanState.alerts.push("nxdomain");
+    setStep("dns", "done");
+  })();
+
+  const subJob = (async () => {
+    const base = isId ? registrable : domain.split(".").slice(-2).join(".");
+    let names = new Set();
+    try{
+      const res = await fetchWithTimeout("https://api.certspotter.com/v1/issuances?domain=" +
+        encodeURIComponent(base) + "&include_subdomains=true&expand=dns_names", {}, 15000);
+      if(res.ok){
+        const rows = await res.json();
+        for(const row of rows) for(const n of (row.dns_names || [])) names.add(String(n).toLowerCase().replace(/^\*\./, ""));
+        if(names.size) scanState.subSource = "CertSpotter";
+      }
+    }catch(e){}
+    if(!names.size){
+      try{
+        const res = await fetchWithTimeout("https://crt.sh/?q=" + encodeURIComponent("%." + base) + "&output=json", {}, 15000);
+        if(res.ok){
+          const rows = await res.json();
+          for(const row of rows)
+            for(const n of String(row.name_value || "").split("\n")) names.add(n.trim().toLowerCase().replace(/^\*\./, ""));
+          if(names.size) scanState.subSource = "crt.sh";
+        }
+      }catch(e){}
+    }
+    scanState.subs = [...names].filter(n => n === base || n.endsWith("." + base)).sort();
+    setStep("sub", scanState.subs.length ? "done" : "failed");
+  })();
+
+  await dnsJob;
+  setStep("ip", "running"); setStep("mail", "running");
+
+  const mailJob = (async () => {
+    scanState.mail.mx = ((scanState.dns.MX || {}).answers || []).map(a => a.data);
+    const txt = ((scanState.dns.TXT || {}).answers || []).map(a => a.data.replace(/^"|"$/g, ""));
+    scanState.mail.spf = txt.find(x => x.toLowerCase().startsWith("v=spf1")) || "";
+    try{
+      const dmarc = await doh("_dmarc." + domain, "TXT", "google");
+      scanState.mail.dmarc = (dmarc.answers.map(a => a.data.replace(/^"|"$/g, ""))
+        .find(x => x.toLowerCase().startsWith("v=dmarc1")) || "");
+    }catch(e){}
+    setStep("mail", "done");
+  })();
+
+  const ipJob = (async () => {
+    const found = new Map();
+    const collect = (answers, via) => {
+      for(const a of (answers || [])){
+        if(a.type === 1 || a.type === 28) found.set(a.data, via);
+      }
+    };
+    collect((scanState.dns.A || {}).answers, domain);
+    collect((scanState.dns.AAAA || {}).answers, domain);
+    if(scanState.www) collect(scanState.www.answers, "www." + domain);
+    const cnameText = ((scanState.dns.CNAME || {}).answers || []).map(a => a.data).join(" ") +
+      " " + (scanState.www ? scanState.www.answers.map(a => a.data).join(" ") : "") +
+      " " + ((scanState.dns.NS || {}).answers || []).map(a => a.data).join(" ");
+    const cdnByDns = detectCdn(cnameText);
+    scanState.ips = [...found.entries()].slice(0, 12).map(([ip, via]) => ({ip, via, info:null, ptr:"", cdn:cdnByDns}));
+    renderScan();
+    await Promise.all(scanState.ips.map(async entry => {
+      try{
+        const res = await fetchWithTimeout("https://ipwho.is/" + encodeURIComponent(entry.ip), {}, 9000);
+        if(res.ok){
+          const d = await res.json();
+          if(d && d.success !== false){
+            entry.info = {country:d.country || "", city:d.city || "", region:d.region || "",
+              isp:d.connection && (d.connection.isp || d.connection.org) || "",
+              org:d.connection && d.connection.org || "",
+              asn:d.connection && d.connection.asn ? "AS" + d.connection.asn : ""};
+            if(detectCdn(entry.info.org + " " + entry.info.isp)) entry.cdn = true;
+          }
+        }
+      }catch(e){}
+      try{
+        const ptr = await doh(reverseName(entry.ip), "PTR", "google");
+        entry.ptr = ptr.answers.length ? ptr.answers[0].data.replace(/\.$/, "") : "";
+      }catch(e){}
+      renderScan();
+    }));
+    setStep("ip", "done");
+  })();
+
+  await Promise.all([rdapJob, subJob, mailJob, ipJob]);
+  renderScan();
+}
+
+function renderScan(){
+  const out = $("scanOutput");
+  if(!scanState){ out.innerHTML = ""; return; }
+  const s = scanState;
+  const stepDefs = [["rdap","scanStepRdap"],["dns","scanStepDns"],["ip","scanStepIp"],["mail","scanStepMail"],["sub","scanStepSub"]];
+  let html = '<div class="scan-steps">' + stepDefs.map(([k,label]) =>
+    '<span class="scan-step ' + (s.steps[k] || "") + '">' + t(label) + "</span>").join("") + "</div>";
+
+  for(const alert of s.alerts){
+    if(alert === "expiredNs") html += '<div class="alert-box red">' + t("scanExpiredNs") + "</div>";
+    if(alert === "servfail") html += '<div class="alert-box amber">' + t("scanServfail") +
+      (s.crossCheck ? " (" + esc(s.crossCheck) + ")" : "") + "</div>";
+    if(alert === "nxdomain") html += '<div class="alert-box amber">' + t("scanNxdomain") + "</div>";
+  }
+
+  const nsCount = ((s.dns.NS || {}).answers || []).length ||
+    (s.rdap && s.rdap.nameservers ? s.rdap.nameservers.length : 0);
+  html += '<div class="scan-summary">' +
+    '<div class="stat"><b>' + s.ips.length + "</b><span>" + t("scanSummaryIp") + "</span></div>" +
+    '<div class="stat"><b>' + s.subs.length + "</b><span>" + t("scanSummarySub") + "</span></div>" +
+    '<div class="stat"><b>' + nsCount + "</b><span>" + t("scanSummaryNs") + "</span></div>" +
+    '<div class="stat"><b style="font-size:19px;padding-top:7px">' +
+      esc(s.rdap && s.rdap.expires ? fmtDate(s.rdap.expires) : "—") + "</b><span>" + t("scanSummaryExpiry") + "</span></div></div>";
+
+  html += '<div class="scan-grid">';
+
+  // Registration card
+  html += '<div class="scan-card"><h3>' + t("scanRegTitle") + " — " + esc(s.domain) + '</h3><div class="meta">';
+  if(!s.rdap) html += "<div>…</div>";
+  else if(s.rdap.notId) html += "<div>" + t("scanNoRdap") + "</div>";
+  else if(s.rdap.status === "available") html += "<div>" + t("scanNotRegistered") + "</div>";
+  else {
+    if(s.rdap.registrar) html += "<div>" + t("registrar") + ": <b>" + esc(s.rdap.registrar) + "</b></div>";
+    if(s.rdap.registered) html += "<div>" + t("registered") + ": <b>" + esc(fmtDate(s.rdap.registered)) + "</b></div>";
+    if(s.rdap.expires) html += "<div>" + t("expires") + ": <b>" + esc(fmtDate(s.rdap.expires)) + esc(expiryNote(s.rdap.expires)) + "</b></div>";
+    if(s.rdap.statusCodes) html += "<div>" + t("statusCodes") + ": " + esc(s.rdap.statusCodes) + "</div>";
+    if(s.rdap.nameservers && s.rdap.nameservers.length)
+      html += "<div>" + t("nameservers") + ": " + esc(s.rdap.nameservers.join(", ")) + "</div>";
+    if(s.rdap.premium) html += '<div class="warn">' + t("premium") + "</div>";
+  }
+  html += "<div>" + t("scanDnsStatus") + ": <b>" + esc(s.dnsStatus == null ? "…" : (DNS_STATUS[s.dnsStatus] || s.dnsStatus)) + "</b></div>";
+  html += "<div>" + t("scanDnssec") + ": <b>" + (s.dnssec ? t("scanYes") : t("scanNo")) + "</b></div>";
+  html += '<div style="color:var(--muted)">' + t("scanCheckedAt") + ": " +
+    esc(new Date(s.checkedAt).toLocaleString(lang === "id" ? "id-ID" : "en-GB")) + "</div>";
+  html += "</div></div>";
+
+  // IP card
+  html += '<div class="scan-card"><h3>' + t("scanIpTitle") + "</h3>";
+  if(s.steps.ip === "running" && !s.ips.length) html += '<div class="meta"><div>…</div></div>';
+  else if(!s.ips.length && s.steps.dns === "done") html += '<div class="meta"><div>' + t("scanNoIp") + "</div></div>";
+  for(const entry of s.ips){
+    html += '<div class="ip-row"><span class="ip-addr">' + esc(entry.ip) + "</span>" +
+      (entry.cdn ? '<span class="cdn-badge">' + t("scanCdn") + "</span>" : "") +
+      '<div class="meta">';
+    html += "<div>via " + esc(entry.via) + "</div>";
+    if(entry.info){
+      if(entry.info.country) html += "<div>" + t("scanCountry") + ": <b>" + esc(entry.info.country) +
+        (entry.info.city ? " · " + esc(entry.info.city) : "") + "</b></div>";
+      if(entry.info.isp) html += "<div>" + t("scanIsp") + ": " + esc(entry.info.isp) + "</div>";
+      if(entry.info.asn) html += "<div>" + t("scanAsn") + ": " + esc(entry.info.asn) + "</div>";
+    }
+    if(entry.ptr) html += "<div>" + t("scanPtr") + ': <span class="mono">' + esc(entry.ptr) + "</span></div>";
+    html += "</div></div>";
+  }
+  if(s.ips.some(i => i.cdn)) html += '<p class="hint">' + t("scanCdnNote") + "</p>";
+  html += "</div>";
+
+  // Mail card
+  html += '<div class="scan-card"><h3>' + t("scanMailTitle") + '</h3><div class="meta">';
+  html += "<div>" + t("scanMx") + ": " + (s.mail.mx.length ? "<b>" + esc(s.mail.mx.join(", ")) + "</b>" : t("scanNone")) + "</div>";
+  html += '<div>' + t("scanSpf") + ': ' + (s.mail.spf ? '<span class="mono">' + esc(s.mail.spf) + "</span>" : t("scanNone")) + "</div>";
+  html += '<div>' + t("scanDmarc") + ': ' + (s.mail.dmarc ? '<span class="mono">' + esc(s.mail.dmarc) + "</span>" : t("scanNone")) + "</div>";
+  html += "</div></div>";
+
+  // DNS records card (wide)
+  html += '<div class="scan-card wide"><h3>' + t("scanDnsTitle") + '</h3><table class="dns-table"><tbody>';
+  let anyRow = false;
+  for(const type of DNS_TYPES){
+    const rec = s.dns[type];
+    if(!rec) continue;
+    for(const a of rec.answers){
+      anyRow = true;
+      html += '<tr><td class="type">' + type + '</td><td class="mono">' + esc(a.data) +
+        '</td><td style="white-space:nowrap;color:var(--muted)">' + t("scanTtl") + " " + esc(a.ttl) + "</td></tr>";
+    }
+  }
+  if(s.www){
+    for(const a of s.www.answers){
+      anyRow = true;
+      const typeName = a.type === 1 ? "A" : a.type === 5 ? "CNAME" : a.type === 28 ? "AAAA" : String(a.type);
+      html += '<tr><td class="type">www ' + typeName + '</td><td class="mono">' + esc(a.data) +
+        '</td><td style="white-space:nowrap;color:var(--muted)">' + t("scanTtl") + " " + esc(a.ttl) + "</td></tr>";
+    }
+  }
+  if(!anyRow) html += '<tr><td>' + (s.steps.dns === "done" ? t("scanNone") : "…") + "</td></tr>";
+  html += "</tbody></table></div>";
+
+  // Subdomains card (wide)
+  html += '<div class="scan-card wide"><h3>' + t("scanSubTitle") + " (" + s.subs.length + ")</h3>";
+  if(s.steps.sub === "running") html += '<div class="meta"><div>…</div></div>';
+  else if(!s.subs.length) html += '<div class="meta"><div>' + t("scanNoSub") + "</div></div>";
+  else html += '<div class="sub-list">' + s.subs.slice(0, 300).map(n => "<span>" + esc(n) + "</span>").join("") + "</div>";
+  html += '<p class="hint">' + t("scanSubNote") + (s.subSource ? " " + t("scanSource") + ": " + esc(s.subSource) + "." : "") + "</p>";
+  html += '<div class="card-actions">' +
+    '<button class="act-plain" type="button" data-action="scan-export">' + t("scanExport") + "</button>" +
+    '<button class="act-plain" type="button" data-action="scan-copy-subs">' + t("scanCopySubs") + "</button></div>";
+  html += "</div></div>";
+  out.innerHTML = html;
+}
+
 /* ---------- rendering ---------- */
 function fmtDate(iso){
   if(!iso) return "";
@@ -829,6 +1196,7 @@ function applyLang(){
   $("langEn").classList.toggle("active", lang === "en");
   localStorage.setItem("cd_lang", lang);
   renderExtGrid(); renderGuide(); renderAll();
+  if(scanState) renderScan();
 }
 
 /* ---------- export / copy ---------- */
@@ -907,6 +1275,23 @@ document.querySelectorAll(".tab").forEach(tab => {
   tab.addEventListener("click", () => {
     document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x === tab));
     document.querySelectorAll(".mode").forEach(m => m.classList.toggle("active", m.id === "mode-" + tab.dataset.mode));
+    const isScan = tab.dataset.mode === "scan";
+    $("extHead").style.display = isScan ? "none" : "";
+    $("extGrid").style.display = isScan ? "none" : "";
+  });
+});
+$("scanForm").addEventListener("submit", ev => {
+  ev.preventDefault();
+  const domain = normalizeScanDomain($("scanInput").value);
+  if(!domain){ showError(t("scanErrDomain")); return; }
+  showError("");
+  $("scanInput").value = domain;
+  scanDomain(domain);
+});
+document.querySelectorAll("[data-scan-example]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    $("scanInput").value = btn.dataset.scanExample;
+    $("scanForm").requestSubmit();
   });
 });
 $("extGrid").addEventListener("click", ev => {
@@ -955,6 +1340,10 @@ document.addEventListener("click", ev => {
     renderAll();
   }
   if(btn.dataset.action === "recheck-one") guardAndRun([domain], true);
+  if(btn.dataset.action === "scan-export" && scanState)
+    download("scan-" + scanState.domain + ".json", JSON.stringify(scanState, null, 2), "application/json");
+  if(btn.dataset.action === "scan-copy-subs" && scanState && scanState.subs.length)
+    copyText(scanState.subs.join("\n"), scanState.subs.length + " " + t("scanCopiedSubs"));
 });
 $("langId").addEventListener("click", () => { lang = "id"; applyLang(); });
 $("langEn").addEventListener("click", () => { lang = "en"; applyLang(); });
@@ -978,7 +1367,12 @@ applyLang();
   }
   const names = params.get("names");
   const q = params.get("q");
-  if(names){
+  const scan = params.get("scan");
+  if(scan){
+    document.querySelector('[data-mode="scan"]').click();
+    $("scanInput").value = scan;
+    if(params.get("auto") !== "0") $("scanForm").requestSubmit();
+  } else if(names){
     document.querySelector('[data-mode="bulk"]').click();
     $("bulkInput").value = names.split(",").join("\n");
     $("bulkBtn").click();

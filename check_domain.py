@@ -198,6 +198,163 @@ def check_domain(domain: str, timeout: float = 10.0, retries: int = 1) -> Result
     return Result(domain=domain, status="unknown", note="unreachable")
 
 
+CDN_HINTS = ["akamai", "edgesuite", "akamaihd", "cloudflare", "fastly", "cloudfront",
+             "bunnycdn", "keycdn", "edgecast", "limelight", "cdn77", "stackpath"]
+DNS_TYPES = ["A", "AAAA", "CNAME", "MX", "TXT", "NS", "SOA", "CAA", "DS"]
+DNS_STATUS = {0: "NOERROR", 1: "FORMERR", 2: "SERVFAIL", 3: "NXDOMAIN", 4: "NOTIMP", 5: "REFUSED"}
+
+
+def normalize_scan_domain(raw: str) -> str:
+    s = re.sub(r"^https?://", "", raw.strip().lower())
+    s = re.split(r"[/?#]", s)[0].rstrip(".")
+    if s and "." not in s:
+        s += ".id"
+    labels = s.split(".")
+    if len(labels) < 2 or not all(is_valid_label(x) for x in labels):
+        return ""
+    return s
+
+
+def detect_cdn(text: str) -> bool:
+    s = (text or "").lower()
+    return any(h in s for h in CDN_HINTS)
+
+
+def reverse_name(ip: str) -> str:
+    if ":" in ip:
+        head, _, tail = ip.partition("::")
+        head_g = head.split(":") if head else []
+        tail_g = tail.split(":") if tail else []
+        while len(head_g) + len(tail_g) < 8:
+            head_g.append("0")
+        groups = [g.zfill(4) for g in head_g + tail_g]
+        return ".".join(reversed("".join(groups))) + ".ip6.arpa"
+    return ".".join(reversed(ip.split("."))) + ".in-addr.arpa"
+
+
+def _get_json(url: str, headers: dict | None = None, timeout: float = 15.0):
+    req = urllib.request.Request(url, headers=headers or {
+        "Accept": "application/json",
+        "User-Agent": "CariDomain-CLI/1.0 (public DNS scan)"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8", "replace"))
+
+
+def doh(name: str, rtype: str) -> dict:
+    try:
+        data = _get_json(f"https://dns.google/resolve?name={name}&type={rtype}", timeout=9)
+        return {"status": data.get("Status"), "ad": bool(data.get("AD")),
+                "answers": [{"name": str(a.get("name", "")).rstrip("."), "type": a.get("type"),
+                             "ttl": a.get("TTL"), "data": str(a.get("data", ""))}
+                            for a in data.get("Answer", [])]}
+    except Exception:
+        return {"status": -1, "ad": False, "answers": []}
+
+
+def scan_domain(domain: str) -> dict:
+    """Public-data scan: RDAP (.id), DNS records, public IPs + ASN, mail, CT subdomains."""
+    name, ext = split_domain(domain)
+    registrable = f"{name}.{ext}"
+    report: dict = {"domain": domain, "rdap": None, "dns": {}, "ips": [],
+                    "mail": {"mx": [], "spf": "", "dmarc": ""},
+                    "subdomains": [], "subdomain_source": "", "alerts": []}
+    if domain.endswith(".id"):
+        r = check_domain(registrable, retries=0)
+        report["rdap"] = asdict(r)
+        if re.search(r"expired|parking", " ".join(r.nameservers), re.I) or \
+           re.search(r"auto renew|redemption|pending delete", r.status_codes, re.I):
+            report["alerts"].append("nameservers expired/parking or domain in auto-renew/redemption: DNS likely dead")
+    for rtype in DNS_TYPES:
+        report["dns"][rtype] = doh(domain, rtype)
+    www = doh("www." + domain, "A") if not domain.startswith("www.") else {"answers": []}
+    report["www"] = www
+    a_status = report["dns"]["A"]["status"]
+    report["dns_status"] = DNS_STATUS.get(a_status, str(a_status))
+    if a_status == 2:
+        report["alerts"].append("SERVFAIL: nameservers do not answer public resolvers")
+    if a_status == 3:
+        report["alerts"].append("NXDOMAIN: name does not exist in public DNS")
+    report["mail"]["mx"] = [a["data"] for a in report["dns"]["MX"]["answers"]]
+    txt = [a["data"].strip('"') for a in report["dns"]["TXT"]["answers"]]
+    report["mail"]["spf"] = next((x for x in txt if x.lower().startswith("v=spf1")), "")
+    dmarc = doh("_dmarc." + domain, "TXT")
+    report["mail"]["dmarc"] = next(
+        (a["data"].strip('"') for a in dmarc["answers"]
+         if a["data"].strip('"').lower().startswith("v=dmarc1")), "")
+    cname_text = " ".join(a["data"] for a in report["dns"]["CNAME"]["answers"] + www["answers"]
+                          + report["dns"]["NS"]["answers"])
+    cdn_by_dns = detect_cdn(cname_text)
+    found: dict[str, str] = {}
+    for answers, via in ((report["dns"]["A"]["answers"], domain),
+                         (report["dns"]["AAAA"]["answers"], domain),
+                         (www["answers"], "www." + domain)):
+        for a in answers:
+            if a["type"] in (1, 28):
+                found.setdefault(a["data"], via)
+    for ip, via in list(found.items())[:12]:
+        entry = {"ip": ip, "via": via, "cdn_edge": cdn_by_dns, "info": None, "ptr": ""}
+        try:
+            d = _get_json(f"https://ipwho.is/{ip}", timeout=9)
+            if d.get("success") is not False:
+                conn = d.get("connection") or {}
+                entry["info"] = {"country": d.get("country", ""), "city": d.get("city", ""),
+                                 "isp": conn.get("isp") or conn.get("org", ""),
+                                 "org": conn.get("org", ""),
+                                 "asn": f"AS{conn['asn']}" if conn.get("asn") else ""}
+                if detect_cdn(entry["info"]["org"] + " " + entry["info"]["isp"]):
+                    entry["cdn_edge"] = True
+        except Exception:
+            pass
+        ptr = doh(reverse_name(ip), "PTR")
+        if ptr["answers"]:
+            entry["ptr"] = ptr["answers"][0]["data"].rstrip(".")
+        report["ips"].append(entry)
+    base = registrable if domain.endswith(".id") else ".".join(domain.split(".")[-2:])
+    names: set[str] = set()
+    try:
+        rows = _get_json("https://api.certspotter.com/v1/issuances?domain=" + base +
+                         "&include_subdomains=true&expand=dns_names")
+        for row in rows:
+            for n in row.get("dns_names", []):
+                names.add(str(n).lower().removeprefix("*."))
+        if names:
+            report["subdomain_source"] = "CertSpotter"
+    except Exception:
+        pass
+    report["subdomains"] = sorted(n for n in names if n == base or n.endswith("." + base))
+    return report
+
+
+def print_scan(report: dict) -> None:
+    print(f"=== SCAN {report['domain']} ===")
+    for alert in report["alerts"]:
+        print(f"WARNING: {alert}")
+    rdap = report.get("rdap")
+    if rdap:
+        print(f"RDAP: {rdap['status']} registrar={rdap['registrar'] or '-'} "
+              f"registered={rdap['registered'][:10] or '-'} expires={rdap['expires'][:10] or '-'} "
+              f"ns={', '.join(rdap['nameservers']) or '-'} status={rdap['status_codes'] or '-'}")
+    print(f"DNS status: {report['dns_status']}")
+    for rtype in DNS_TYPES:
+        for a in report["dns"][rtype]["answers"]:
+            print(f"  {rtype:<6} {a['data']}  (TTL {a['ttl']})")
+    for a in report.get("www", {}).get("answers", []):
+        print(f"  www    {a['data']}  (TTL {a['ttl']})")
+    print("Public IPs (CDN edge IPs are NOT origin IPs):")
+    if not report["ips"]:
+        print("  none resolve right now")
+    for e in report["ips"]:
+        info = e["info"] or {}
+        print(f"  {e['ip']} via {e['via']}" + (" [CDN EDGE]" if e["cdn_edge"] else "") +
+              f" {info.get('country','')} {info.get('city','')} {info.get('isp','')} {info.get('asn','')}".rstrip() +
+              (f" PTR {e['ptr']}" if e["ptr"] else ""))
+    mail = report["mail"]
+    print(f"Mail: MX={', '.join(mail['mx']) or 'none'} SPF={mail['spf'] or 'none'} DMARC={mail['dmarc'] or 'none'}")
+    print(f"Subdomains ({len(report['subdomains'])}, {report['subdomain_source'] or 'no source'}):")
+    for n in report["subdomains"][:100]:
+        print(f"  {n}")
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="Bulk-check Indonesian .id domain availability via PANDI RDAP.")
     p.add_argument("names", nargs="*", help="Bare names or full .id domains")
@@ -211,7 +368,22 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--only-available", action="store_true", help="Only print available domains")
     p.add_argument("--csv", metavar="PATH", help="Write results to CSV")
     p.add_argument("--json", metavar="PATH", help="Write results to JSON")
+    p.add_argument("--scan", metavar="DOMAIN",
+                   help="Scan one full domain: RDAP, DNS records, public IPs/ASN, mail, CT subdomains")
     args = p.parse_args(argv)
+
+    if args.scan:
+        domain = normalize_scan_domain(args.scan)
+        if not domain:
+            print(f"Invalid domain: {args.scan}", file=sys.stderr)
+            return 2
+        report = scan_domain(domain)
+        print_scan(report)
+        if args.json:
+            with open(args.json, "w", encoding="utf-8") as fh:
+                json.dump(report, fh, indent=2, ensure_ascii=False)
+            print(f"JSON written: {args.json}", file=sys.stderr)
+        return 0
 
     if args.ext.strip().lower() == "all":
         exts = ALL_EXTS

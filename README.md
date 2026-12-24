@@ -30,6 +30,12 @@ Fitur:
 - **Bulk / massal** — tempel daftar nama (maks 200 pengecekan per jalan, antrean 4 paralel).
 - **Generator nama** — kata kunci + kategori (toko, tech, kuliner, jasa, personal)
   digabung awalan/akhiran khas Indonesia, lalu langsung dicek.
+- **Scan Domain** — masukkan domain lengkap (mis. `dpr.go.id`), otomatis muncul:
+  data registrasi RDAP, semua record DNS (A/AAAA/CNAME/MX/TXT/NS/SOA/CAA/DS + www),
+  IP publik + negara/ISP/ASN/reverse DNS, MX/SPF/DMARC, dan subdomain dari log
+  sertifikat (CertSpotter/crt.sh), lengkap dengan peringatan domain expired/SERVFAIL.
+  Juga bisa via URL: `?scan=dpr.go.id`. IP di belakang CDN dilabeli **IP edge CDN** —
+  alat ini hanya membaca data publik, tidak memburu IP origin di belakang CDN.
 - Hasil per domain: status tersedia/terdaftar/belum pasti, registrar, tanggal
   daftar & kedaluwarsa (+ sisa hari), nameserver, status code, flag premium,
   peringatan dokumen untuk ekstensi terbatas.
@@ -61,6 +67,10 @@ python3 check_domain.py --file names.txt --csv hasil.csv
 
 # Generator nama + hanya tampilkan yang tersedia
 python3 check_domain.py --generate kopi --category shop --only-available
+
+# Scan satu domain lengkap (RDAP + DNS + IP/ASN + mail + subdomain)
+python3 check_domain.py --scan dpr.go.id
+python3 check_domain.py --scan dpr.co.id --json scan-dpr.json
 
 # JSON untuk diproses script lain / cron
 python3 check_domain.py --file names.txt --json hasil.json --workers 4

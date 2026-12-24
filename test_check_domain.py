@@ -54,5 +54,16 @@ check("rdap expiry", r.expires.startswith("2027-05-07"))
 check("rdap premium", r.premium is True)
 check("rdap nameservers", r.nameservers == ["mitch.ns.cloudflare.com", "nicole.ns.cloudflare.com"])
 
+# scan helpers
+check("scan normalize url", cd.normalize_scan_domain("https://www.DPR.go.id/path") == "www.dpr.go.id")
+check("scan normalize bare adds .id", cd.normalize_scan_domain("tokonusantara") == "tokonusantara.id")
+check("scan normalize invalid", cd.normalize_scan_domain("!!!") == "")
+check("cdn detect akamai", cd.detect_cdn("www.dpr.go.id.edgesuite.net"))
+check("cdn detect cloudflare org", cd.detect_cdn("Cloudflare, Inc."))
+check("cdn no false positive", not cd.detect_cdn("PT Telekomunikasi Indonesia"))
+check("reverse ipv4", cd.reverse_name("23.46.28.135") == "135.28.46.23.in-addr.arpa")
+check("reverse ipv6", cd.reverse_name("2001:db8::1").endswith(".ip6.arpa")
+      and cd.reverse_name("2001:db8::1").startswith("1.0.0.0."))
+
 print(f"\n{passed} passed, {failed} failed")
 raise SystemExit(1 if failed else 0)
